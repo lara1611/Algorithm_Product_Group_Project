@@ -1,3 +1,8 @@
+# VS Code
+*.code-workspace
+.vscode/*
+!.vscode/extensions.json
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]

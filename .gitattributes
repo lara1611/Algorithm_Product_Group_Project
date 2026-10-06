@@ -1,0 +1,8 @@
+* text=auto eol=lf
+
+# Windows
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Documentation
+*.pdf binary
