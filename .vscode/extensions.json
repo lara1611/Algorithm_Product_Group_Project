@@ -1,6 +1,9 @@
 {
     "recommendations": [
         "charliermarsh.ruff",
-        "editorconfig.editorconfig"
+        "editorconfig.editorconfig",
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode",
+        "bradlc.vscode-tailwindcss"
     ]
 }
