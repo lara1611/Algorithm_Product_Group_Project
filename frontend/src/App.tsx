@@ -1,7 +1,10 @@
-export default function App() {
+import { AppLayout } from "./components/layout/AppLayout";
+import { HomePage } from "./pages/HomePage";
+
+export function App() {
     return (
-        <main className="min-h-screen p-8">
-            <h1 className="text-3xl font-bold">Hello, world!</h1>
-        </main>
+        <AppLayout>
+            <HomePage />
+        </AppLayout>
     );
 }
