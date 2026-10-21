@@ -1,3 +1,15 @@
+/**
+ * HomePage.tsx
+ * @author Thomas Noakes
+ */
+
+/**
+ * HomePage
+ *
+ * Introduces the application and explains the algorithms.
+ *
+ * @returns {JSX.Element} The home page's welcome section.
+ */
 export function HomePage() {
     return (
         <div className="space-y-8">
