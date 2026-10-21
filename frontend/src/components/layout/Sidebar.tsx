@@ -4,7 +4,7 @@ const links = [{ to: "/", label: "Home", icon: House }];
 
 export function Sidebar() {
     return (
-        <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 flex-col border-r border-slate-200 bg-white md:flex">
+        <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 flex-col border-r border-slate-200 bg-white transition-colors dark:border-slate-800 dark:bg-slate-950 md:flex">
             <div className="flex h-16 items-center gap-3 border-b border-slate-200 px-6">
                 <div className="flex size-9 items-center justify-center rounded-xl bg-indigo-600 text-white">
                     <Activity size={20} />
