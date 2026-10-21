@@ -3,7 +3,7 @@
  * @author Thomas Noakes
  */
 
-import React, { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ThemeContext, type Theme } from "./theme-context";
 
 /**
