@@ -1,4 +1,5 @@
 import { Activity, House, Settings } from "lucide-react";
+import { Button } from "../ui/Button";
 
 const links = [{ to: "/", label: "Home", icon: House }];
 
@@ -22,6 +23,7 @@ export function Sidebar() {
 
                 {links.map(({ to, label, icon: Icon }) => (
                     <div
+                        // TODO: replace with router links
                         key={to}
                         className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-foreground transition hover:bg-surface-muted"
                     >
@@ -32,12 +34,15 @@ export function Sidebar() {
             </nav>
 
             <div className="border-t border-border p-4">
-                <button className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-muted transition hover:bg-surface-muted hover:text-foreground">
-                    <Settings size={20} />
+                <Button
+                    variant="ghost"
+                    className="w-full justify-start gap-3 rounded-lg px-3 py-2.5 text-sm"
+                    leadingIcon={<Settings size={20} />}
+                >
                     Settings
-                </button>
+                </Button>
 
-                <p className="mt-4 px-3 text-xs text-slate-muted">
+                <p className="mt-4 px-3 text-xs text-muted">
                     Algorithms Group Project
                 </p>
             </div>

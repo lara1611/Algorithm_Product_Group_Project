@@ -1,5 +1,7 @@
 import { Moon, Sun } from "lucide-react";
 
+import { Button } from "../ui/Button";
+
 import { useTheme } from "../../contexts/useTheme";
 
 export function Header() {
@@ -11,15 +13,14 @@ export function Header() {
             <h1 className="text-lg font-semibold">Overview</h1>
 
             <div className="flex items-center gap-3">
-                <button
-                    type="button"
+                <Button
                     onClick={toggleTheme}
                     aria-label={`Switch to ${isDark ? "light" : "dark"} mode`}
                     aria-pressed={isDark}
-                    className="inline-flex items-center justify-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-medium text-muted transition hover:bg-surface-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                >
-                    {isDark ? <Sun size={16} /> : <Moon size={16} />}
-                </button>
+                    leadingIcon={
+                        isDark ? <Sun size={16} /> : <Moon size={16} />
+                    }
+                />
 
                 <div className="flex size-9 items-center justify-center rounded-full bg-surface-muted text-sm font-semibold text-foreground">
                     18
