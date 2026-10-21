@@ -3,7 +3,7 @@ import { Header } from "./Header";
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
     return (
-        <div className="min-h-screen bg-slate-50 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
+        <div className="min-h-screen bg-background text-foreground">
             <Sidebar />
 
             <div className="md:pl-64">
