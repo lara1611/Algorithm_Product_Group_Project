@@ -3,6 +3,8 @@
  * @author Thomas Noakes
  */
 
+import { Outlet } from "react-router-dom";
+
 import { Sidebar } from "./Sidebar";
 import { Header } from "./Header";
 
@@ -11,13 +13,9 @@ import { Header } from "./Header";
  *
  * Arranges the sidebar, header and main content area into a consistent layout.
  *
- * @param {{ children: React.ReactNode }} props
- *  - The content to render inside the main page area.
- * @param {React.ReactNode} props.children
- *  - The page content displayed beneath the header.
  * @returns  {JSX.Element} The application layout.
  */
-export function AppLayout({ children }: { children: React.ReactNode }) {
+export function AppLayout() {
     return (
         <div className="min-h-screen bg-background text-foreground">
             <Sidebar />
@@ -25,7 +23,9 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             <div className="md:pl-64">
                 <Header />
 
-                <main className="mx-auto max-w-7xl p-5 md:p-8">{children}</main>
+                <main className="mx-auto max-w-7xl p-5 md:p-8">
+                    <Outlet />
+                </main>
             </div>
         </div>
     );

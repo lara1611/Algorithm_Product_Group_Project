@@ -2,26 +2,32 @@
  * App.tsx
  * @author Thomas Noakes
  *
- * Root application component.
+ * Root application component and route definitions.
  */
 
-import { AppLayout } from "./components/layout/AppLayout";
-import { HomePage } from "./pages/HomePage";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
 
+import { AppLayout } from "./components/layout/AppLayout";
 import { ThemeProvider } from "./contexts/ThemeContext";
+import { HomePage } from "./pages/HomePage";
+import { NotFoundPage } from "./pages/NotFoundPage";
 
 /**
- * Composes the application's top-level provider with layout, theming and page
- * content.
+ * Composes the application's theme provider, router and pages.
  *
  * @returns {JSX.Element} The fully composed interface.
  */
 export function App() {
     return (
         <ThemeProvider>
-            <AppLayout>
-                <HomePage />
-            </AppLayout>
+            <BrowserRouter>
+                <Routes>
+                    <Route element={<AppLayout />}>
+                        <Route index element={<HomePage />} />
+                        <Route path="*" element={<NotFoundPage />} />
+                    </Route>
+                </Routes>
+            </BrowserRouter>
         </ThemeProvider>
     );
 }

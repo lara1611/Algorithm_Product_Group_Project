@@ -4,6 +4,7 @@
  */
 
 import { Activity, House, Settings } from "lucide-react";
+import { NavLink } from "react-router-dom";
 
 import { Button } from "../ui/Button";
 
@@ -38,14 +39,20 @@ export function Sidebar() {
                 </p>
 
                 {links.map(({ to, label, icon: Icon }) => (
-                    <div
-                        // TODO: replace with router links
+                    <NavLink
                         key={to}
-                        className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-foreground transition hover:bg-surface-muted"
+                        to={to}
+                        className={({ isActive }) =>
+                            `flex items-centre gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
+                                isActive
+                                    ? "bg-surface-muted text-foreground"
+                                    : "text-foreground hover:bg-surface-muted"
+                            }`
+                        }
                     >
                         <Icon size={18} />
                         {label}
-                    </div>
+                    </NavLink>
                 ))}
             </nav>
 
