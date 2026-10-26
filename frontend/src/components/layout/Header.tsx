@@ -21,7 +21,12 @@ export function Header() {
     // Derive the current (default) theme from the effect default
     const isDark = theme === "dark";
 
-    const title = pathname === "/" ? "Home" : "Page Not Found";
+    // Get the title from the route
+    const pageTitles: Record<string, string> = {
+        "/": "Home",
+        "/map": "Map",
+    };
+    const title = pageTitles[pathname] ?? "Page not found";
 
     return (
         <header

@@ -3,13 +3,16 @@
  * @author Thomas Noakes
  */
 
-import { Activity, House, Settings } from "lucide-react";
+import { Activity, House, Map, Settings } from "lucide-react";
 import { NavLink } from "react-router-dom";
 
 import { Button } from "../ui/Button";
 
 // Navigation links for the sidebar
-const links = [{ to: "/", label: "Home", icon: House }];
+const links = [
+    { to: "/", label: "Home", icon: House, end: true },
+    { to: "/map", label: "Map", icon: Map, end: false },
+];
 // TODO: add further links
 
 /**
@@ -38,10 +41,11 @@ export function Sidebar() {
                     Application
                 </p>
 
-                {links.map(({ to, label, icon: Icon }) => (
+                {links.map(({ to, label, icon: Icon, end }) => (
                     <NavLink
                         key={to}
                         to={to}
+                        end={end}
                         className={({ isActive }) =>
                             `flex items-centre gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
                                 isActive

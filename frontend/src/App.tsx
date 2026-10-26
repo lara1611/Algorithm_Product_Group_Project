@@ -10,6 +10,7 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { AppLayout } from "./components/layout/AppLayout";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { HomePage } from "./pages/HomePage";
+import { MapPage } from "./pages/MapPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 
 /**
@@ -24,6 +25,7 @@ export function App() {
                 <Routes>
                     <Route element={<AppLayout />}>
                         <Route index element={<HomePage />} />
+                        <Route path="map" element={<MapPage />} />
                         <Route path="*" element={<NotFoundPage />} />
                     </Route>
                 </Routes>

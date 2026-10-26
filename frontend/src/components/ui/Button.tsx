@@ -48,7 +48,7 @@ const sizeClasses: Record<ButtonSize, string> = {
  *  - Native button behaviour.
  * @param {ReactNode} [props.children] - Button label or other content.
  *
- * @returns
+ * @returns {JSX.Element} The customised button.
  */
 export function Button({
     variant = "secondary",
