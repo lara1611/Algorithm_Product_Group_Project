@@ -31,7 +31,10 @@ export function NotFoundPage() {
 
             <Link
                 to="/"
-                className="mt-6 inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-accent-foreground transition hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+                className="mt-6 inline-flex items-center gap-2 rounded-lg
+                           bg-accent px-4 py-2.5
+                           text-sm font-medium text-accent-foreground
+                           transition hover:bg-accent-hover"
             >
                 <ArrowLeft size={16} aria-hidden="true" />
                 Back to Home

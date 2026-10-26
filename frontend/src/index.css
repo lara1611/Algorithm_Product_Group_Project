@@ -15,6 +15,7 @@
     --muted: var(--color-gray-500);
     --accent: var(--color-green-600);
     --accent-foreground: var(--color-white);
+    --accent-hover: var(--color-green-500);
 }
 
 .dark {
@@ -29,6 +30,7 @@
     --muted: var(--color-gray-300);
     --accent: var(--color-green-400);
     --accent-foreground: var(--color-gray-900);
+    --accent-hover: var(--color-green-500);
 }
 
 @theme inline {
@@ -41,4 +43,5 @@
     --color-muted: var(--muted);
     --color-accent: var(--accent);
     --color-accent-foreground: var(--accent-foreground);
+    --color-accent-hover: var(--accent-hover);
 }

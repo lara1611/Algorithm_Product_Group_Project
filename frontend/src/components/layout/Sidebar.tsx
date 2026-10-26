@@ -47,7 +47,7 @@ export function Sidebar() {
                         to={to}
                         end={end}
                         className={({ isActive }) =>
-                            `flex items-centre gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
+                            `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
                                 isActive
                                     ? "bg-surface-muted text-foreground"
                                     : "text-foreground hover:bg-surface-muted"
