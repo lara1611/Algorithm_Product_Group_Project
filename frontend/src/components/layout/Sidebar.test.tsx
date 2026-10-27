@@ -9,6 +9,16 @@ import { MemoryRouter } from "react-router-dom";
 
 import { Sidebar } from "./Sidebar";
 
+const navigationLinks = [
+    { name: "Home", path: "/" },
+    { name: "Map", path: "/map" },
+] as const;
+
+const activeRoutes = [
+    { path: "/", activeLink: "Home" },
+    { path: "/map", activeLink: "Map" },
+] as const;
+
 /**
  * After each test, unmount the rendered sidebar so that tests start cleanly.
  */
@@ -35,89 +45,83 @@ function renderSidebar(path = "/") {
  * Define the test suite.
  */
 describe("Sidebar", () => {
-    // Title
-    it("renders the application branding", () => {
-        renderSidebar();
-        expect(screen.getByText("ECM3428 Algorithms")).toBeInTheDocument();
+    describe("layout", () => {
+        // Title
+        it("renders the application branding", () => {
+            renderSidebar();
+            expect(screen.getByText("ECM3428 Algorithms")).toBeInTheDocument();
+        });
+
+        // Navigation
+        it("renders a navigation landmark", () => {
+            renderSidebar();
+            expect(screen.getByRole("navigation")).toBeInTheDocument();
+        });
+
+        // Settings
+        it("renders a settings action", () => {
+            renderSidebar();
+
+            const settings = screen.getByRole("button", { name: "Settings" });
+
+            expect(settings).toBeInTheDocument();
+            expect(settings).toHaveAttribute("type", "button");
+        });
+
+        // Attribution
+        it("renders the project attribution", () => {
+            renderSidebar();
+
+            expect(
+                screen.getByText("Algorithms Group Project"),
+            ).toBeInTheDocument();
+        });
     });
 
-    // Navigation
-    it("renders a navigation landmark", () => {
-        renderSidebar();
-        expect(screen.getByRole("navigation")).toBeInTheDocument();
-    });
+    describe("navigation links", () => {
+        // Nav links
+        it.each(navigationLinks)(
+            "renders the $name link at $path",
+            ({ name, path }) => {
+                renderSidebar();
 
-    // Nav links
-    it("renders the configured navigation links", () => {
-        renderSidebar();
-
-        expect(screen.getByRole("link", { name: "Home" })).toBeInTheDocument();
-        expect(screen.getByRole("link", { name: "Map" })).toBeInTheDocument();
-    });
-
-    // Nav links' routes
-    it("points each navigation link at the correct route", () => {
-        renderSidebar();
-
-        expect(screen.getByRole("link", { name: "Home" })).toHaveAttribute(
-            "href",
-            "/",
-        );
-        expect(screen.getByRole("link", { name: "Map" })).toHaveAttribute(
-            "href",
-            "/map",
-        );
-    });
-
-    // Marks active
-    it("marks the current route's link as active", () => {
-        renderSidebar("/map");
-
-        const mapLink = screen.getByRole("link", { name: "Map" });
-
-        expect(mapLink).toHaveAttribute("aria-current", "page");
-        expect(mapLink).toHaveClass("bg-surface-muted");
-    });
-
-    // Mark ONLY active
-    it("only marks the home link active on the index route", () => {
-        renderSidebar("/");
-
-        expect(screen.getByRole("link", { name: "Home" })).toHaveAttribute(
-            "aria-current",
-            "page",
-        );
-        expect(screen.getByRole("link", { name: "Map" })).not.toHaveAttribute(
-            "aria-current",
+                expect(screen.getByRole("link", { name })).toHaveAttribute(
+                    "href",
+                    path,
+                );
+            },
         );
     });
 
-    // Not marked when nested
-    it("does not mark the home link active on nested routes", () => {
-        renderSidebar("/map");
+    describe("active navigation link", () => {
+        it.each(activeRoutes)(
+            "marks $activeLink as active on $path",
+            ({ path, activeLink }) => {
+                renderSidebar(path);
 
-        const homeLink = screen.getByRole("link", { name: "Home" });
+                const link = screen.getByRole("link", {
+                    name: activeLink,
+                });
 
-        expect(homeLink).not.toHaveAttribute("aria-current");
-        expect(homeLink).not.toHaveClass("bg-surface-muted");
-    });
+                expect(link).toHaveAttribute("aria-current", "page");
+                expect(link).toHaveClass("bg-surface-muted");
+            },
+        );
 
-    // Settings
-    it("renders a settings action", () => {
-        renderSidebar();
+        it.each(navigationLinks)(
+            "does not mark $name as active on unrelated routes",
+            ({ name, path }) => {
+                // Use the other configured route as the current route.
+                const otherRoute = navigationLinks.find(
+                    (link) => link.path !== path,
+                )!;
 
-        const settings = screen.getByRole("button", { name: "Settings" });
+                renderSidebar(otherRoute.path);
 
-        expect(settings).toBeInTheDocument();
-        expect(settings).toHaveAttribute("type", "button");
-    });
-
-    // Attribution
-    it("renders the project attribution", () => {
-        renderSidebar();
-
-        expect(
-            screen.getByText("Algorithms Group Project"),
-        ).toBeInTheDocument();
+                expect(screen.getByRole("link", { name })).not.toHaveAttribute(
+                    "aria-current",
+                );
+            },
+        );
     });
 });
