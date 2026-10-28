@@ -21,18 +21,16 @@ vi.mock("./components/layout/AppLayout", async () => {
     };
 });
 
-// Replace each page with a unique marker so that tests can identify which
-// component is being rendered for each route by App.
+// Replace the landmark pages with unique markers so that tests can identify
+// which component is being rendered for each route by App.
+// The not-found page is deliberately left unmocked so that the fallback route
+// is verified against the real page.
 vi.mock("./pages/HomePage", () => ({
     HomePage: () => <h1>Home page test</h1>,
 }));
 
 vi.mock("./pages/MapPage", () => ({
     MapPage: () => <h1>Map page test</h1>,
-}));
-
-vi.mock("./pages/NotFoundPage", () => ({
-    NotFoundPage: () => <h1>Not found page test</h1>,
 }));
 
 /**
@@ -87,11 +85,29 @@ describe("App routing", () => {
 
         expect(
             screen.getByRole("heading", {
-                name: "Not found page test",
+                level: 2,
+                name: "Page not found",
             }),
         ).toBeInTheDocument();
     });
 
+    // Nested pages
+    it("renders the not-found page for an unknown nested route", () => {
+        renderAtPath("/map/a/deeper/path");
+
+        expect(screen.getByText("Error 404")).toBeInTheDocument();
+    });
+
+    // Return to home
+    it("offers a route back to the home page from an unknown route", () => {
+        renderAtPath("/not-the-droids-you-are-looking-for");
+
+        expect(
+            screen.getByRole("link", { name: "Back to Home" }),
+        ).toHaveAttribute("href", "/");
+    });
+
+    // Nested pages e.g. MapPage
     it("renders routed pages inside the shared layout", () => {
         renderAtPath("/map");
 
