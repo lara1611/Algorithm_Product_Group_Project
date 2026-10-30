@@ -1,4 +1,4 @@
-import { defineConfig } from "vite";
+import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
@@ -20,5 +20,14 @@ export default defineConfig({
     build: {
         outDir: "dist",
         sourcemap: true, // For easier debugging
+    },
+
+    // Testing
+    test: {
+        environment: "jsdom",
+        setupFiles: "./src/test/setup.ts",
+        globals: true,
+        pool: "vmThreads",
+        maxWorkers: 3,
     },
 });
