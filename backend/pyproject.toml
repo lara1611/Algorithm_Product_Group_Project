@@ -15,3 +15,51 @@ dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.3",
 ]
+
+[tool.ruff]
+line-length = 80
+target-version = "py313"
+src = ["app", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle
+    "F",    # pyflakes
+    "W",    # pycodestyle warnings
+    "I",    # import sorting
+    "UP",   # py upgrade suggestions
+    "B",    # flake8
+    "SIM",  # simplification
+    "RUF",  # ruff specific
+]
+
+ignore = [
+    "E501"  # line length: handled by formatter
+]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "lf"
+
+[tool.mypy]
+python_version = "3.13"
+mypy_path = "."
+files = ["app", "tests"]
+
+# Config
+strict = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+warn_unreachable = true
+show_error_codes = true
+
+# Libraries without types
+ignore_missing_imports = true
+
+# Cache and generated directories
+exclude = [
+    "^\\.venv/",
+    "^\\.ruff_cache/",
+    "^\\.mypy_cache/",
+]
