@@ -1,50 +1,74 @@
-#https://www.geeksforgeeks.org/python/a-search-algorithm-in-python/
+# https://www.geeksforgeeks.org/python/a-search-algorithm-in-python/
 
 import heapq
 import time
+from typing import TypedDict
 
-'''
+"""
 A* works so that: f(n) = g(n) + h(n)
 g(n): Actual cost from start node to node n.
 h(n): Estimated cost from the current node n / cell to the destination.
 f(n): Total estimated cost, from start node to target node through node n.
-'''
+"""
+
+type Grid = list[list[int]]
+type Coordinate = tuple[int, int]
+
+
+class SearchResult(TypedDict):
+    found: bool
+    path: list[Coordinate]
+    path_cost: int | None
+    explored_nodes: list[Coordinate]
+    nodes_explored_count: int
+    runtime_ms: float
+
 
 class Cell:
     """Stores the A* scores and parent coordinates for a cell."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.parent_i = 0
         self.parent_j = 0
         self.f = float("inf")
-        #f starts at infinityso a discovered route can improve it 
+        # f starts at infinityso a discovered route can improve it
         self.g = float("inf")
-        #cost from the start 
+        # cost from the start
         self.h = 0
 
 
-def is_valid(row, col, ROW, COL):
-    return 0 <= row < ROW and 0 <= col < COL
-#is the cell inside the grid
+def is_valid(row: int, col: int, row_count: int, col_count: int) -> bool:
+    return 0 <= row < row_count and 0 <= col < col_count
 
 
-def is_unblocked(grid, row, col):
+# is the cell inside the grid
+
+
+def is_unblocked(grid: Grid, row: int, col: int) -> bool:
     return grid[row][col] == 1
-#can the cell be visited
 
 
-def is_destination(row, col, destination):
+# can the cell be visited
+
+
+def is_destination(row: int, col: int, destination: Coordinate) -> bool:
     return row == destination[0] and col == destination[1]
-#is the current cell the final destination
 
 
-def calculate_h_value(row, col, destination):
-    #manhattan distance = simpler version than euclidian distance 
+# is the current cell the final destination
+
+
+def calculate_h_value(row: int, col: int, destination: Coordinate) -> int:
+    # manhattan distance = simpler version than euclidian distance
     return abs(row - destination[0]) + abs(col - destination[1])
-#estimated distance to desitination 
 
 
-def trace_path(cell_details, destination):
+# estimated distance to desitination
+
+
+def trace_path(
+    cell_details: list[list[Cell]], destination: Coordinate
+) -> list[Coordinate]:
     path = []
     row, col = destination
 
@@ -54,21 +78,27 @@ def trace_path(cell_details, destination):
     ):
         path.append((row, col))
 
-
-        row, col = cell_details[row][col].parent_i, cell_details[row][col].parent_j
+        row, col = (
+            cell_details[row][col].parent_i,
+            cell_details[row][col].parent_j,
+        )
 
     path.append((row, col))
     path.reverse()
 
     return path
-#function starts from destination cell and follows parent cells until it reaches the srce.
-#Reverse then reverses the found path
 
 
-def a_star_search(grid, src, dest):
+# function starts from destination cell and follows parent cells until it reaches the srce.
+# Reverse then reverses the found path
+
+
+def a_star_search(
+    grid: Grid, src: Coordinate, dest: Coordinate
+) -> SearchResult:
     start_time = time.perf_counter()
 
-    #check that the grid is valid
+    # check that the grid is valid
     if not grid or not grid[0]:
         raise ValueError("Grid must not be empty")
 
@@ -81,105 +111,111 @@ def a_star_search(grid, src, dest):
     if any(cell not in (0, 1) for row in grid for cell in row):
         raise ValueError("Grid cells must be 0 (blocked) or 1 (walkable)")
 
-    #check whether the source and destination are valid
-    if not is_valid(src[0], src[1], ROW, COL) or not is_valid(dest[0], dest[1], ROW, COL):
+    # check whether the source and destination are valid
+    if not is_valid(src[0], src[1], ROW, COL) or not is_valid(
+        dest[0], dest[1], ROW, COL
+    ):
         raise ValueError("Source or destination is invalid")
 
-    if not is_unblocked(grid, src[0], src[1]) or not is_unblocked(grid, dest[0], dest[1]):
+    if not is_unblocked(grid, src[0], src[1]) or not is_unblocked(
+        grid, dest[0], dest[1]
+    ):
         raise ValueError("Source or destination is blocked")
 
-    #if we are already at the destination
+    # if we are already at the destination
     if is_destination(src[0], src[1], dest):
         return {
             "found": True,
-            "path": [tuple(src)],
+            "path": [src],
             "path_cost": 0,
-            "explored_nodes": [tuple(src)],
+            "explored_nodes": [src],
             "nodes_explored_count": 1,
-            "runtime_ms": (time.perf_counter() - start_time) * 1000
+            "runtime_ms": (time.perf_counter() - start_time) * 1000,
         }
 
-    #create the closed list = keeps track of visited cells
+    # create the closed list = keeps track of visited cells
     closed_list = [[False for _ in range(COL)] for _ in range(ROW)]
 
-    #create the cell-details table = stores information about every cell
+    # create the cell-details table = stores information about every cell
     cell_details = [[Cell() for _ in range(COL)] for _ in range(ROW)]
-
 
     i, j = src
 
     cell_details[i][j].f = 0
     cell_details[i][j].g = 0
     cell_details[i][j].h = 0
-    cell_details[i][j].parent_i = i #parent refers to coordinates of previous cells
+    cell_details[i][
+        j
+    ].parent_i = i  # parent refers to coordinates of previous cells
     cell_details[i][j].parent_j = j
 
-    #create open list = priority queue
-    open_list = []
+    # create open list = priority queue
+    open_list: list[tuple[float, int, int]] = []
     heapq.heappush(open_list, (0.0, i, j))
-    #source cell is added to the priority queue with an initial cost of 0
+    # source cell is added to the priority queue with an initial cost of 0
 
-    #four directions to move= simpler version
+    # four directions to move= simpler version
     directions = [
-        (0, 1),    # Right
-        (0, -1),   # Left
-        (1, 0),    # Down
-        (-1, 0)    # Up
+        (0, 1),  # Right
+        (0, -1),  # Left
+        (1, 0),  # Down
+        (-1, 0),  # Up
     ]
 
-    #NEEDED !! record explored cells for the product
-    explored_nodes = []
+    # NEEDED !! record explored cells for the product
+    explored_nodes: list[Coordinate] = []
 
-    #start the A* search
+    # start the A* search
     while open_list:
         _, i, j = heapq.heappop(open_list)
-        #pop cell with lowest f value from priority queue
+        # pop cell with lowest f value from priority queue
 
         if closed_list[i][j]:
             continue
 
-        closed_list[i][j] = True #cell is now marked as visited
+        closed_list[i][j] = True  # cell is now marked as visited
         explored_nodes.append((i, j))
 
-        for di, dj in directions: #4 possible neighbouring directions are checked
+        for (
+            di,
+            dj,
+        ) in directions:  # 4 possible neighbouring directions are checked
             new_i = i + di
             new_j = j + dj
 
-            if not is_valid(new_i, new_j, ROW, COL): # if cell is invalid: skip
+            if not is_valid(new_i, new_j, ROW, COL):  # if cell is invalid: skip
                 continue
 
-            if not is_unblocked(grid, new_i, new_j): # if cell is blocked: skip
+            if not is_unblocked(grid, new_i, new_j):  # if cell is blocked: skip
                 continue
 
-            if closed_list[new_i][new_j]: # if cell is already visited: skip
+            if closed_list[new_i][new_j]:  # if cell is already visited: skip
                 continue
 
-            
-
-            #check whether the destination has been reached
+            # check whether the destination has been reached
             if is_destination(new_i, new_j, dest):
                 cell_details[new_i][new_j].parent_i = i
                 cell_details[new_i][new_j].parent_j = j
-                cell_details[new_i][new_j].g = (cell_details[i][j].g + 1.0)
+                cell_details[new_i][new_j].g = cell_details[i][j].g + 1.0
 
                 path = trace_path(cell_details, dest)
-                explored_nodes.append(tuple(dest))
+                explored_nodes.append(dest)
 
                 return {
                     "found": True,
                     "path": path,
-                    "path_cost": len(path)- 1,
+                    "path_cost": len(path) - 1,
                     "explored_nodes": explored_nodes,
                     "nodes_explored_count": len(explored_nodes),
-                    "runtime_ms": (time.perf_counter() - start_time) * 1000
+                    "runtime_ms": (time.perf_counter() - start_time) * 1000,
                 }
 
-            #calculate the new g, h and f values
+            # calculate the new g, h and f values
             g_new = cell_details[i][j].g + 1.0
             h_new = calculate_h_value(new_i, new_j, dest)
             f_new = g_new + h_new
 
-            #if the new route is better, update the cell
+            # if the new route is better, update the cell
             if cell_details[new_i][new_j].f > f_new:
                 cell_details[new_i][new_j].f = f_new
                 cell_details[new_i][new_j].g = g_new
@@ -190,20 +226,18 @@ def a_star_search(grid, src, dest):
 
                 heapq.heappush(open_list, (f_new, new_i, new_j))
 
-
-    #if the destination cannot be reached
+    # if the destination cannot be reached
     return {
         "found": False,
         "path": [],
         "path_cost": None,
         "explored_nodes": explored_nodes,
         "nodes_explored_count": len(explored_nodes),
-        "runtime_ms": (time.perf_counter() - start_time) * 1000
+        "runtime_ms": (time.perf_counter() - start_time) * 1000,
     }
 
 
-
-def main():
+def main() -> None:
     grid = [
         [1, 0, 1, 1, 1, 1, 0, 1, 1, 1],
         [1, 1, 1, 0, 1, 1, 1, 0, 1, 1],
@@ -213,24 +247,22 @@ def main():
         [1, 0, 1, 1, 1, 1, 0, 1, 0, 0],
         [1, 0, 0, 0, 0, 1, 0, 0, 0, 1],
         [1, 0, 1, 1, 1, 1, 0, 1, 1, 1],
-        [1, 1, 1, 0, 0, 0, 1, 0, 0, 1]
+        [1, 1, 1, 0, 0, 0, 1, 0, 0, 1],
     ]
 
-    src = [8, 0]
-    dest = [0, 0]
+    src = (8, 0)
+    dest = (0, 0)
 
     try:
         result = a_star_search(grid, src, dest)
 
-        
         # Check that every move is to an adjacent cell
         for k in range(1, len(result["path"])):
             previous = result["path"][k - 1]
             current = result["path"][k]
 
-            distance = (
-                abs(previous[0] - current[0])
-                + abs(previous[1] - current[1])
+            distance = abs(previous[0] - current[0]) + abs(
+                previous[1] - current[1]
             )
 
             assert distance == 1, (
@@ -238,7 +270,6 @@ def main():
             )
 
         print("Path validation passed!")
-
 
         if result["found"]:
             print("Path found!")
