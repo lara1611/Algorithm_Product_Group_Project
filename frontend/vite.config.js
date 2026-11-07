@@ -9,6 +9,14 @@ export default defineConfig({
     server: {
         port: 5173,
         open: true, // Available on the network
+
+        // Forward API routes to the API server
+        proxy: {
+            "/api": {
+                target: "http://localhost:8000",
+                changeOrigin: true,
+            },
+        },
     },
 
     // Preview built package
