@@ -98,6 +98,7 @@ def a_star_search(grid, src, dest):
             "nodes_explored_count": 1,
             "runtime_ms": (time.perf_counter() - start_time) * 1000
         }
+        
 
     #create the closed list = keeps track of visited cells
     closed_list = [[False for _ in range(COL)] for _ in range(ROW)]
