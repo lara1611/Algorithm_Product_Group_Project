@@ -5,7 +5,7 @@ def weighted_a_star_srch( grid: Grid, src: Coordinate, dest: Coordinate, weight:
     return a_star_search(grid, src, dest, weight)
 
 
-def main() -> None:
+def main():
     grid = [
         [1, 0, 1, 1, 1, 1, 0, 1, 1, 1],
         [1, 1, 1, 0, 1, 1, 1, 0, 1, 1],

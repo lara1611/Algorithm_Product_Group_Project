@@ -241,7 +241,7 @@ def a_star_search(
     }
 
 
-def main() -> None:
+def main():
     grid = [
         [1, 0, 1, 1, 1, 1, 0, 1, 1, 1],
         [1, 1, 1, 0, 1, 1, 1, 0, 1, 1],
