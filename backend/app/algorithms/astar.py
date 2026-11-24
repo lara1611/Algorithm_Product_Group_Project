@@ -97,7 +97,7 @@ def trace_path(
 
 
 def a_star_search(
-    grid: Grid, src: Coordinate, dest: Coordinate
+    grid: Grid, src: Coordinate, dest: Coordinate, weight: float = 1.0
 ) -> SearchResult:
     start_time = time.perf_counter()
 
@@ -216,7 +216,7 @@ def a_star_search(
 
             g_new = cell_details[i][j].g + step_cost
             h_new = calculate_h_value(new_i, new_j, dest)
-            f_new = g_new + h_new
+            f_new = g_new + weight * h_new #for normal a_star it changes nothing since weight = 1
 
             # if the new route is better, update the cell
             if cell_details[new_i][new_j].f > f_new:
