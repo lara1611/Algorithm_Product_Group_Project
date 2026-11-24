@@ -126,6 +126,7 @@ def a_star_search(
         raise ValueError("Source or destination is blocked")
 
     # if we are already at the destination
+    #front-end needs this info to draw route
     if is_destination(src[0], src[1], dest):
         return {
             "found": True,
@@ -252,6 +253,8 @@ def main() -> None:
         [1, 0, 1, 1, 1, 1, 0, 1, 1, 1],
         [1, 1, 1, 0, 0, 0, 1, 0, 0, 1],
     ]
+    #1 means walkable
+    #0 means obstacles
 
     src = (8, 0)
     dest = (0, 0)
