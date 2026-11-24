@@ -12,6 +12,38 @@ h(n): Estimated cost from the current node n / cell to the destination.
 f(n): Total estimated cost, from start node to target node through node n.
 """
 
+
+'''
+WHen searching for cheapest route, it keeps priority queue of unexplored nodes with cheapest f first 
++ also has closed list = already explored
+checks cheapest node and then updates its neighbours into open list.
+stops when next cheapest node = destination
+route = rebuilt from parent links back to start
+
+Straight movements = 1 cost
+Diagonal movements = sqrt(2) cost
+
+Need to stop when destination is popped from the queue to insure optimal route.
+If we stop when destination is first seen ≠ optimal solution
+
+Weights :
+w=0: behaves like Dijsktra algo (explores most cells but slower)
+w= 1: standard A*: fewer cells but runs faster
+w= 2: even faster but route may cost up to w times the optimal
+etc..
+
+    TEST:
+    Weight 0 explored 35 cells, weight 1 explored 11, 
+    and weights 1.5 and 3 explored 10, all finding a path of cost 9.657.
+
+    
+
+Future work:
+Diagonal moves may cut between 2 blocker corners ( = diagonal) = weird ? should we cut that off
+-add more obstacles like mud (= slows down), hills etcc
+
+'''
+
 type Grid = list[list[int]]
 type Coordinate = tuple[int, int]
 
