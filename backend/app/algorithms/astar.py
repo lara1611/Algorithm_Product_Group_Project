@@ -3,6 +3,7 @@
 import heapq
 import time
 from typing import TypedDict
+import math
 
 """
 A* works so that: f(n) = g(n) + h(n)
@@ -18,7 +19,7 @@ type Coordinate = tuple[int, int]
 class SearchResult(TypedDict):
     found: bool
     path: list[Coordinate]
-    path_cost: int | None
+    path_cost: float | None
     explored_nodes: list[Coordinate]
     nodes_explored_count: int
     runtime_ms: float
@@ -58,10 +59,12 @@ def is_destination(row: int, col: int, destination: Coordinate) -> bool:
 # is the current cell the final destination
 
 
-def calculate_h_value(row: int, col: int, destination: Coordinate) -> int:
+def calculate_h_value(row: int, col: int, destination: Coordinate) -> float:
     # manhattan distance = simpler version than euclidian distance
-    return abs(row - destination[0]) + abs(col - destination[1])
+    #return abs(row - destination[0]) + abs(col - destination[1])
 
+    #euclidian distance for more complex movement (diagonal as well)
+    return math.sqrt((row-destination[0]) ** 2 + (col- destination[1]) ** 2)
 
 # estimated distance to desitination
 
@@ -155,12 +158,16 @@ def a_star_search(
     heapq.heappush(open_list, (0.0, i, j))
     # source cell is added to the priority queue with an initial cost of 0
 
-    # four directions to move= simpler version
+    # NEW DIRECTIONS = 8 possibilities (4 straight + 4 diagonal)
     directions = [
         (0, 1),  # Right
         (0, -1),  # Left
         (1, 0),  # Down
         (-1, 0),  # Up
+        (1, 1), #down-right
+        (1, -1), #down-left
+        (-1, 1),  # Up-right
+        (-1, -1),   # up-left
     ]
 
     # NEEDED !! record explored cells for the product
@@ -176,43 +183,38 @@ def a_star_search(
 
         closed_list[i][j] = True  # cell is now marked as visited
         explored_nodes.append((i, j))
+        if is_destination(i, j, dest):
+            path = trace_path(cell_details, dest)
+            return {
+                "found": True,
+                "path": path,
+                "path_cost": cell_details[i][j].g,
+                "explored_nodes": explored_nodes,
+                "nodes_explored_count":  len(explored_nodes),
+                "runtime_ms": (time.perf_counter() - start_time) * 1000,
+            }
 
-        for (
-            di,
-            dj,
-        ) in directions:  # 4 possible neighbouring directions are checked
+        for di, dj in directions:  #8 possible movmnts
             new_i = i + di
             new_j = j + dj
 
-            if not is_valid(new_i, new_j, ROW, COL):  # if cell is invalid: skip
+            if not is_valid(new_i, new_j, ROW, COL):  #if cell invalid: skip
                 continue
 
             if not is_unblocked(grid, new_i, new_j):  # if cell is blocked: skip
                 continue
 
-            if closed_list[new_i][new_j]:  # if cell is already visited: skip
+            if closed_list[new_i][new_j]:  #  if cell is alreayd visited: skip
                 continue
 
-            # check whether the destination has been reached
-            if is_destination(new_i, new_j, dest):
-                cell_details[new_i][new_j].parent_i = i
-                cell_details[new_i][new_j].parent_j = j
-                cell_details[new_i][new_j].g = cell_details[i][j].g + 1.0
-
-                path = trace_path(cell_details, dest)
-                explored_nodes.append(dest)
-
-                return {
-                    "found": True,
-                    "path": path,
-                    "path_cost": len(path) - 1,
-                    "explored_nodes": explored_nodes,
-                    "nodes_explored_count": len(explored_nodes),
-                    "runtime_ms": (time.perf_counter() - start_time) * 1000,
-                }
 
             # calculate the new g, h and f values
-            g_new = cell_details[i][j].g + 1.0
+            if di == 0 or dj == 0:
+                step_cost = 1.0
+            else:
+                step_cost = math.sqrt(2)
+
+            g_new = cell_details[i][j].g + step_cost
             h_new = calculate_h_value(new_i, new_j, dest)
             f_new = g_new + h_new
 
@@ -262,11 +264,7 @@ def main() -> None:
             previous = result["path"][k - 1]
             current = result["path"][k]
 
-            distance = abs(previous[0] - current[0]) + abs(
-                previous[1] - current[1]
-            )
-
-            assert distance == 1, (
+            assert max(abs(previous[0] - current[0]), abs(previous[1] - current[1])) == 1, (
                 f"Invalid move in path: {previous} -> {current}"
             )
 
