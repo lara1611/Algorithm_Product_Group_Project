@@ -13,7 +13,7 @@ export default defineConfig({
         // Forward API routes to the API server
         proxy: {
             "/api": {
-                target: "http://localhost:8000",
+                target: "http://localhost:4567",
                 changeOrigin: true,
             },
         },
