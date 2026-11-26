@@ -37,16 +37,16 @@ class BidirectionalGraph(Graph):
         return self._reverse
 
     # Calculate the shortest path. Returns (distance, route), or (inf, []) if unreachable
-    # on_settle(node, distance, direction) is called each time a node is settled,
+    # on_visit(node, distance, direction) is called each time a node is visited,
     # with direction FORWARD (0) or BACKWARD (1) - for animation / recording
 
     # Run two Dijkstra searches simultaneously, one from the source and one from the goal, until they meet. 
     # The shortest path is guaranteed to be found when the two searches meet.
-    def bidirectional_shortest_path(self, source: Hashable, goal: Hashable, on_discovery: Optional[Callable[[Hashable, float, int], None]] = None,):
+    def bidirectional_shortest_path(self, source: Hashable, goal: Hashable, on_visit: Optional[Callable[[Hashable, float, int], None]] = None,):
         # If the source and goal are the same, we can return immediately
         if source == goal:
-            if on_discovery is not None:
-                on_discovery(source, 0, FORWARD)
+            if on_visit is not None:
+                on_visit(source, 0, FORWARD)
             return 0, [source]
 
         # Lists of copies of dictionaries for both searches, indexed by FORWARD / BACKWARD
@@ -87,9 +87,10 @@ class BidirectionalGraph(Graph):
                 visited[direction].add(current_node)
 
 
-            # If the on_discovery callback is provided, call it with the current node, its distance, and the direction of the search
-            if on_discovery is not None:
-                on_discovery(current_node, current_distance, direction)
+
+            # If the on_visit callback is provided, call it with the current node, its distance, and the direction of the search
+            if on_visit is not None:
+                on_visit(current_node, current_distance, direction)
 
             # For loop calculating the weight of each neighbor
             for neighbor, weight in adjacency[direction][current_node].items():

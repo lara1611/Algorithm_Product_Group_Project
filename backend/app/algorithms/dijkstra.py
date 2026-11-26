@@ -1,8 +1,6 @@
 # Dikjstra Algorithm Implementation in Exeter
 # by Alfred Morland
 
-import osmnx as ox
-import networkx as nx
 from heapq import heapify, heappop, heappush
 
 
@@ -33,7 +31,7 @@ class Graph:
         self.graph.setdefault(node2, {})[node1] = weight
 
     # Create a dictionary of the shortest distances to each node
-    def shortest_distances(self, source: str, goal=None, on_discovery=None):
+    def shortest_distances(self, source: str, goal=None, on_visit=None):
         # Set the distance to infinite for all nodes
         distances = {node: float("inf") for node in self.graph}
 
@@ -62,9 +60,9 @@ class Graph:
             # Else add node to visited
             visited.add(current_node)
 
-            # Let the caller see each node as it is discovered, with its distance (for animation / recording)
-            if on_discovery is not None:
-                on_discovery(current_node, current_distance)
+            # Let the caller see each node as it is visited, with its distance (for animation / recording)
+            if on_visit is not None:
+                on_visit(current_node, current_distance)
 
             # Check if the current node is the goal, if so break the loop
             if current_node == goal:
@@ -90,9 +88,9 @@ class Graph:
         return distances, previous
 
     # Calculate the shortest path. Returns (distance, route) or (float("inf"), []) if no path exists
-    def shortest_path(self, source, goal, on_discovery=None):
+    def shortest_path(self, source, goal, on_visit=None):
         # Use shortest_distances calculator to create dictionary of all distances from source
-        distances, previous = self.shortest_distances(source, goal, on_discovery)
+        distances, previous = self.shortest_distances(source, goal, on_visit)
 
         # Check if the goal is reachable from the source, if not return float("inf") and empty list
         if distances[goal] == float("inf"):
