@@ -64,7 +64,7 @@ def __init__(self) -> None:
         self.parent_i = 0
         self.parent_j = 0
         self.f = float("inf")
-        # f starts at infinityso a discovered route can improve it
+        # f starts at infinity so a discovered route can improve it
         self.g = float("inf")
         # cost from the start
         self.h = 0
