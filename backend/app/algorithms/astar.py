@@ -2,8 +2,11 @@
 
 import heapq
 import time
+from itertools import count
 from typing import TypedDict
 import math
+
+from .graph import FORWARD, Graph, Node, Previous, VisitCallback, trace_route
 
 """
 A* works so that: f(n) = g(n) + h(n)
@@ -44,88 +47,38 @@ Diagonal moves may cut between 2 blocker corners ( = diagonal) = weird ? should 
 
 '''
 
-type Grid = list[list[int]]
-type Coordinate = tuple[int, int]
-
-
-class SearchResult(TypedDict):
-    found: bool
-    path: list[Coordinate]
-    path_cost: float | None
-    explored_nodes: list[Coordinate]
-    nodes_explored_count: int
-    runtime_ms: float
-
-
 class Cell:
-    """Stores the A* scores and parent coordinates for a cell."""
+    """Stores the A* scores and parent node for a node."""
 
 def __init__(self) -> None:
-        self.parent_i = 0
-        self.parent_j = 0
+        self.parent: Node | None = None
         self.f = float("inf")
-        # f starts at infinity so a discovered route can improve it
+        #f starts at infinity so a discovered route can improve it
         self.g = float("inf")
         # cost from the start
-        self.h = 0
+        self.h = 0.0
 
 
-def is_valid(row: int, col: int, row_count: int, col_count: int) -> bool:
-    return 0 <= row < row_count and 0 <= col < col_count
+def is_valid(graph: Graph, node: Node) -> bool:
+    return node in graph.graph
+# is the node on the map
 
 
-# is the cell inside the grid
+def is_destination(node: Node, destination: Node) -> bool:
+    return node == destination
+#is the current node the final destination
 
 
-def is_unblocked(grid: Grid, row: int, col: int) -> bool:
-    return grid[row][col] == 1
-
-
-# can the cell be visited
-
-
-def is_destination(row: int, col: int, destination: Coordinate) -> bool:
-    return row == destination[0] and col == destination[1]
-
-
-# is the current cell the final destination
-
-
-def calculate_h_value(row: int, col: int, destination: Coordinate) -> float:
+def calculate_h_value(graph: Graph, node: Node, destination: Node) -> float:
     # manhattan distance = simpler version than euclidian distance
     #return abs(row - destination[0]) + abs(col - destination[1])
 
-    #euclidian distance for more complex movement (diagonal as well)
-    return math.sqrt((row-destination[0]) ** 2 + (col- destination[1]) ** 2)
-
-# estimated distance to desitination
-
-
-def trace_path(
-    cell_details: list[list[Cell]], destination: Coordinate
-) -> list[Coordinate]:
-    path = []
-    row, col = destination
-
-    while not (
-        cell_details[row][col].parent_i == row
-        and cell_details[row][col].parent_j == col
-    ):
-        path.append((row, col))
-
-        row, col = (
-            cell_details[row][col].parent_i,
-            cell_details[row][col].parent_j,
-        )
-
-    path.append((row, col))
-    path.reverse()
-
-    return path
+    #haversine distance formula already implemented in graph.py = in heuistic
+    return graph.heuristic(node, destination)
+    # estimated distance to desitination
 
 
-# function starts from destination cell and follows parent cells until it reaches the srce.
-# Reverse then reverses the found path
+
 
 
 def a_star_search(
