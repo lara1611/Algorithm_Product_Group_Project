@@ -60,7 +60,7 @@ class SearchResult(TypedDict):
 class Cell:
     """Stores the A* scores and parent coordinates for a cell."""
 
-    def __init__(self) -> None:
+def __init__(self) -> None:
         self.parent_i = 0
         self.parent_j = 0
         self.f = float("inf")
@@ -168,7 +168,7 @@ def a_star_search(
             "nodes_explored_count": 1,
             "runtime_ms": (time.perf_counter() - start_time) * 1000,
         }
-        
+
 
     # create the closed list = keeps track of visited cells
     closed_list = [[False for _ in range(COL)] for _ in range(ROW)]
