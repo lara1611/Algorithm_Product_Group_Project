@@ -17,9 +17,9 @@ type Previous = dict[Node, Node | None] # {node: previous_node, ...} - used to t
 # Search directions, passed to on_visit so the renderer can colour each search
 FORWARD, BACKWARD = 0, 1
 
-# on_visit(node, parent) is called each time a node is visited (popped from the queue) - for animation / recording.
+# on_visit(node, parent, direction) is called each time a node is visited (popped from the queue) - for animation / recording.
 # Every algorithm uses this same signature; one-directional searches always pass FORWARD
-type VisitCallback = Callable[[Node, Node | None], None]
+type VisitCallback = Callable[[Node, Node | None, int], None]
 
 # Earth radius in metres - same value OSMnx uses for edge lengths, used for calculating straight-line distances
 EARTH_RADIUS_M = 6_371_009
