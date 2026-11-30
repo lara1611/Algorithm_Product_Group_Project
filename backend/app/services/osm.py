@@ -1,46 +1,58 @@
+import os
+
 import networkx as nx
-import osmnx
-from osmnx._errors import InsufficientResponseError
+import osmnx as ox
 
-from app.schemas.node import BoundingBox, NetworkType, Node
+# Cache results
+ox.settings.use_cache = True
+ox.settings.cache_folder = "./.osmnx_cache"
+
+EXETER_PLACE = "Exeter, Devon, England"
 
 
-def get_nodes_in_bbox(
-    bbox: BoundingBox,
+def _get_graph_from_place(place: str = EXETER_PLACE) -> nx.MultiDiGraph:
+    """
+    Uses OSMnx (Overpass API wrapper) to get a list of nodes for a given area.
+
+    Initial download takes a while.
+    """
+    G = ox.graph_from_place(
+        place, network_type="drive", simplify=False, retain_all=False
+    )
+
+    return G
+
+
+def _save_graph(G: nx.MultiDiGraph, fp: str = "data/exeter.graphml") -> None:
+    """
+    Saves the graph to a local file.
+    """
+    ox.save_graphml(G, fp)
+
+
+def get_graph(
+    place: str = EXETER_PLACE,
+    save: bool = True,
     *,
-    network_type: NetworkType = "drive",
-    simplify: bool = False,
-) -> list[Node]:
+    fp: str = "data/exeter.graphml",
+) -> nx.MultiDiGraph:
     """
-    Retrieve every OSM graph node within the given bounding box.
+    Gets the graph of nodes.
 
-    OSMnx is a wrapper for the Overpass API.
+    Checks if the data has already been downloaded. If not, download by a
+    place name and optionally save to file.
     """
-    try:
-        graph: nx.MultiDiGraph = osmnx.graph_from_bbox(
-            (bbox.west, bbox.south, bbox.east, bbox.north),
-            network_type=network_type,
-            simplify=simplify,
-            retain_all=True,
-        )
-    except InsufficientResponseError:
-        # Raised when there is no data for the area
-        return []
+    if os.path.exists(fp):
+        # Data already downloaded
+        G = ox.load_graphml(fp)
+        return G
+    else:
+        # Get the data
+        G = _get_graph_from_place(place)
+        if save:
+            # Choose to save it
+            _save_graph(G, fp)
+        return G
 
-    # Make a list of the returned nodes
-    nodes = [
-        Node(
-            id=int(node_id),
-            lat=float(data["y"]),
-            lon=float(data["x"]),
-        )
-        for node_id, data in graph.nodes(data=True)
-        # Check if the node is valid
-        if "x" in data
-        and "y" in data
-        and bbox.west <= data["x"] <= bbox.east
-        and bbox.south <= data["y"] <= bbox.north
-    ]
 
-    # Return a sorted list of nodes, by id
-    return sorted(nodes, key=lambda node: node.id)
+G = get_graph(save=True)
