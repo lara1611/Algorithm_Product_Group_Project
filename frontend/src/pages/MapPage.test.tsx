@@ -59,6 +59,8 @@ vi.mock("react-leaflet", () => ({
         />
     ),
 
+    Rectangle: () => <div data-testid="grid-rectangle" />,
+
     CircleMarker: ({
         center,
         radius,

@@ -15,6 +15,14 @@ import { Button } from "../components/ui/Button";
 
 import "leaflet/dist/leaflet.css";
 
+import { GridOverlay } from "../components/grid/GridOverlay";
+import {
+    MOCK_DESTINATION,
+    MOCK_EXETER_BOUNDS,
+    MOCK_GRID,
+    MOCK_START,
+} from "../components/grid/mock-grid";
+
 type MapPosition = {
     lat: number;
     lng: number;
@@ -94,6 +102,13 @@ export function MapPage() {
                                 '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
                             }
                             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                        />
+
+                        <GridOverlay
+                            grid={MOCK_GRID}
+                            bounds={MOCK_EXETER_BOUNDS}
+                            start={MOCK_START}
+                            destination={MOCK_DESTINATION}
                         />
 
                         {/* Handles clicking the map */}
