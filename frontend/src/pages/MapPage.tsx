@@ -18,6 +18,9 @@ import { Cog} from "lucide-react";
 
 import "leaflet/dist/leaflet.css";
 
+import { GraphOverlay } from "../components/graph/GraphOverlay";
+import { MOCK_ROUTE_RESPONSE } from "../components/graph/MockGraph";
+
 type MapPosition = {
     lat: number;
     lng: number;
@@ -243,6 +246,14 @@ export function MapPage() {
                             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                         />
 
+                        <GraphOverlay
+                            nodes={MOCK_ROUTE_RESPONSE.nodes}
+                            events={events}
+                            progress={visibleStepCount}
+                            route={MOCK_ROUTE_RESPONSE.route}
+                            routeProgress={routeProgress}
+                        />
+
                         {/* Handles clicking the map */}
                         <MapClickHandler onSelect={setSelectedPosition} />
 
@@ -267,6 +278,69 @@ export function MapPage() {
 
                         
                     </MapContainer>
+                </div>
+                
+                {/* A* Search Animation Controls */}
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3">
+                    <div className="flex items-center gap-2">
+                        {isPlaying ? (
+                            <button
+                                type="button"
+                                onClick={handlePause}
+                                className="rounded-md bg-amber-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-amber-600"
+                            >
+                                Pause
+                            </button>
+                        ) : (
+                            <button
+                                type="button"
+                                onClick={handlePlay}
+                                className="rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700"
+                            >
+                                Play
+                            </button>
+                        )}
+
+                        <button
+                            type="button"
+                            onClick={handleStep}
+                            disabled={isFinished}
+                            className="rounded-md border border-border px-3 py-1.5 text-sm font-medium hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                            Step
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={handleReset}
+                            disabled={visibleStepCount === 0 && !isPlaying}
+                            className="rounded-md border border-border px-3 py-1.5 text-sm font-medium hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                            Reset
+                        </button>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                        <label className="flex items-center gap-1.5 text-xs font-medium text-muted">
+                            Speed
+                            <select
+                                aria-label="Animation speed"
+                                value={speedMs}
+                                onChange={(event) =>
+                                    setSpeedMs(Number(event.target.value))
+                                }
+                                className="rounded-md border border-border bg-surface px-2 py-1 text-xs"
+                            >
+                                <option value={800}>0.5x</option>
+                                <option value={400}>1x</option>
+                                <option value={150}>2.5x</option>
+                            </select>
+                        </label>
+
+                        <span className="font-mono text-xs text-muted">
+                            Step {visibleStepCount} / {totalSteps}
+                        </span>
+                    </div>
                 </div>
 
                 <div

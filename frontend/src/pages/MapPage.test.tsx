@@ -59,6 +59,8 @@ vi.mock("react-leaflet", () => ({
         />
     ),
 
+    Polyline: () => <div data-testid="graph-polyline" />,
+
     CircleMarker: ({
         center,
         radius,
