@@ -25,6 +25,8 @@ export function Header() {
     const pageTitles: Record<string, string> = {
         "/": "Home",
         "/map": "Map",
+        "/resources": "Resources",
+        "/algorithms": "Algorithms",
     };
     const title = pageTitles[pathname] ?? "Page not found";
 
