@@ -108,10 +108,10 @@ export function MapPage() {
     ]
 
     const incline = [
-        {value: "none", label: "No incline included"},
-        {value: "low", label: "Low inline"},
-        {value: "medium", label: "Medium incline"},
-        {value: "high", label: "High incline"},
+        {value: "none", label: "No Incline Included"},
+        {value: "low", label: "Low Effect of Incline"},
+        {value: "medium", label: "Medium Effect of Incline"},
+        {value: "high", label: "High Effect of Incline"},
     ]
 
     const [inc, setInc] = useState("")

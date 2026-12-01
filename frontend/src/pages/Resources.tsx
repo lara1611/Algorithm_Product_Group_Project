@@ -1,6 +1,6 @@
 /**
  * HomePage.tsx
- * @author Thomas Noakes
+ * @author Lucas Cunningham
  */
 
 /**
