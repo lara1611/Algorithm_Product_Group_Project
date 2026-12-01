@@ -3,7 +3,7 @@
  * @author Thomas Noakes
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
     CircleMarker,
     MapContainer,
@@ -15,13 +15,8 @@ import { Button } from "../components/ui/Button";
 
 import "leaflet/dist/leaflet.css";
 
-import { GridOverlay } from "../components/grid/GridOverlay";
-import {
-    MOCK_DESTINATION,
-    MOCK_EXETER_BOUNDS,
-    MOCK_GRID,
-    MOCK_START,
-} from "../components/grid/mock-grid";
+import { GraphOverlay } from "../components/graph/GraphOverlay";
+import { MOCK_ROUTE_RESPONSE } from "../components/graph/MockGraph";
 
 type MapPosition = {
     lat: number;
@@ -68,6 +63,61 @@ export function MapPage() {
     const [selectedPosition, setSelectedPosition] =
         useState<MapPosition | null>(null);
 
+    // Animation state starts at 0 so the overlay stays hidden until played.
+const [visibleStepCount, setVisibleStepCount] = useState(0);
+const [isPlaying, setIsPlaying] = useState(false);
+const [speedMs, setSpeedMs] = useState(400);
+
+const events = MOCK_ROUTE_RESPONSE.events;
+const totalSteps = events.length;
+const isFinished = visibleStepCount >= totalSteps;
+const routeProgress = isFinished && MOCK_ROUTE_RESPONSE.found ? 1 : 0;
+
+// Advances the explored edge animation on an interval while playing.
+useEffect(() => {
+    if (!isPlaying) {
+        return;
+    }
+
+    const timerId = window.setInterval(() => {
+        setVisibleStepCount((prev) => {
+            const next = prev + 1;
+            if (next >= totalSteps) {
+                setIsPlaying(false);
+                return totalSteps;
+            }
+            return next;
+        });
+    }, speedMs);
+
+    return () => window.clearInterval(timerId);
+}, [isPlaying, totalSteps, speedMs]);
+
+        // Starts or replays the search animation from the beginning if already finished.
+function handlePlay() {
+    if (visibleStepCount >= totalSteps) {
+        setVisibleStepCount(0);
+    }
+    setIsPlaying(true);
+}
+
+// Pauses automatic step playback.
+function handlePause() {
+    setIsPlaying(false);
+}
+
+// Advances the search by a single explored node/edge.
+function handleStep() {
+    setIsPlaying(false);
+    setVisibleStepCount((prev) => Math.min(prev + 1, totalSteps));
+}
+
+// Clears all explored edges and resets the animation to step 0.
+function handleReset() {
+    setIsPlaying(false);
+    setVisibleStepCount(0);
+}
+    
     return (
         <div className="space-y-5">
             {/* Header section */}
@@ -104,11 +154,12 @@ export function MapPage() {
                             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                         />
 
-                        <GridOverlay
-                            grid={MOCK_GRID}
-                            bounds={MOCK_EXETER_BOUNDS}
-                            start={MOCK_START}
-                            destination={MOCK_DESTINATION}
+                        <GraphOverlay
+                            nodes={MOCK_ROUTE_RESPONSE.nodes}
+                            events={events}
+                            progress={visibleStepCount}
+                            route={MOCK_ROUTE_RESPONSE.route}
+                            routeProgress={routeProgress}
                         />
 
                         {/* Handles clicking the map */}
@@ -131,6 +182,69 @@ export function MapPage() {
                             />
                         )}
                     </MapContainer>
+                </div>
+                
+                {/* A* Search Animation Controls */}
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3">
+                    <div className="flex items-center gap-2">
+                        {isPlaying ? (
+                            <button
+                                type="button"
+                                onClick={handlePause}
+                                className="rounded-md bg-amber-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-amber-600"
+                            >
+                                Pause
+                            </button>
+                        ) : (
+                            <button
+                                type="button"
+                                onClick={handlePlay}
+                                className="rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700"
+                            >
+                                Play
+                            </button>
+                        )}
+
+                        <button
+                            type="button"
+                            onClick={handleStep}
+                            disabled={isFinished}
+                            className="rounded-md border border-border px-3 py-1.5 text-sm font-medium hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                            Step
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={handleReset}
+                            disabled={visibleStepCount === 0 && !isPlaying}
+                            className="rounded-md border border-border px-3 py-1.5 text-sm font-medium hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                            Reset
+                        </button>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                        <label className="flex items-center gap-1.5 text-xs font-medium text-muted">
+                            Speed
+                            <select
+                                aria-label="Animation speed"
+                                value={speedMs}
+                                onChange={(event) =>
+                                    setSpeedMs(Number(event.target.value))
+                                }
+                                className="rounded-md border border-border bg-surface px-2 py-1 text-xs"
+                            >
+                                <option value={800}>0.5x</option>
+                                <option value={400}>1x</option>
+                                <option value={150}>2.5x</option>
+                            </select>
+                        </label>
+
+                        <span className="font-mono text-xs text-muted">
+                            Step {visibleStepCount} / {totalSteps}
+                        </span>
+                    </div>
                 </div>
 
                 <div
