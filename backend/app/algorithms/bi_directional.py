@@ -1,133 +1,137 @@
-# Bi-Directional Dijkstra Algorithm Implementation for Exeter - to be adapted for A* before submission
+# Bi-Directional A* Algorithm Implementation for Exeter
 # by Alfred Morland
+#
+# Runs two A* searches at once, one from the source and one from the goal.
+# Normal A* heuristics can't be used, as the two searches would aim at different targets and the
+# stopping rule would no longer be correct. Instead both use the "average potential":
+#     p(n) = (h(n, goal) - h(n, source)) / 2
+# Forward search priority:  distance + p(n)
+# Backward search priority: distance - p(n)
+# This keeps the two searches consistent with each other, so the same stopping rule as
+# bidirectional Dijkstra still guarantees the shortest route.
 
 from heapq import heappop, heappush
-from typing import Callable, Hashable, Optional
 
-from .dijkstra import Graph
-
-FORWARD, BACKWARD = 0, 1
-
-class BidirectionalGraph(Graph):
-    def __init__(self, graph=None):
-        super().__init__(graph)
-
-        # Reverse graph for backward search
-        self._reverse = None
-
-    def add_edge(self, node1, node2, weight):
-        if node1 not in self.graph:
-            self.graph[node1] = {}
-
-        if node2 not in self.graph:
-            self.graph[node2] = {}
-        
-        self._reverse = None  # Invalidate reverse graph when adding edges
+from .graph import (
+    BACKWARD,
+    FORWARD,
+    Graph,
+    Node,
+    Previous,
+    VisitCallback,
+    trace_route,
+)
 
 
-    # Generate the reverse graph for backward search
-    # As edges are two-way (walking routes), this is the same as the original graph, but it is built properly to allow for one-way edges in future
-    def reverse_graph(self):
-        if self._reverse is None:
-            reverse = {node: {} for node in self.graph}
-            for u, neighbours in self.graph.items():
-                for v, weight in neighbours.items():
-                    reverse.setdefault(v, {})[u] = weight
-            self._reverse = reverse
-        return self._reverse
+# Calculate the shortest path. Returns (distance, route), or (inf, []) if unreachable
+def bidirectional_astar(
+    graph: Graph,
+    source: Node,
+    goal: Node,
+    on_visit: VisitCallback | None = None,
+) -> tuple[float, list[Node]]:
+    # If the source and goal are the same, we can return immediately
+    if source == goal:
+        if on_visit is not None:
+            on_visit(source, None, FORWARD)
+        return 0.0, [source]
 
-    # Calculate the shortest path. Returns (distance, route), or (inf, []) if unreachable
-    # on_visit(node, distance, direction) is called each time a node is visited,
-    # with direction FORWARD (0) or BACKWARD (1) - for animation / recording
+    # Potentials are worked out the first time each node is reached, then stored
+    potentials: dict[Node, float] = {}
 
-    # Run two Dijkstra searches simultaneously, one from the source and one from the goal, until they meet. 
-    # The shortest path is guaranteed to be found when the two searches meet.
-    def bidirectional_shortest_path(self, source: Hashable, goal: Hashable, on_visit: Optional[Callable[[Hashable, float, int], None]] = None,):
-        # If the source and goal are the same, we can return immediately
-        if source == goal:
-            if on_visit is not None:
-                on_visit(source, 0, FORWARD)
-            return 0, [source]
+    def potential(node: Node) -> float:
+        if node not in potentials:
+            potentials[node] = (
+                graph.heuristic(node, goal) - graph.heuristic(node, source)
+            ) / 2
+        return potentials[node]
 
-        # Lists of copies of dictionaries for both searches, indexed by FORWARD / BACKWARD
-        adjacency = [self.graph, self.reverse_graph()]
-        distances = [{source: 0}, {goal: 0}]
-        previous: list[dict[Hashable, Optional[Hashable]]] = [{source: None}, {goal: None}]
-        pq = [[(0, source)], [(0, goal)]]
-        visited = [set(), set()]
+    # Forward adds the potential, backward subtracts it
+    sign = [1, -1]
 
-        # Length of the best complete route found so far, and the node where the two searches met on it; initialized as infinite
-        best_distance = float("inf")
-        meeting_node = None
+    # Lists of dictionaries for both searches, indexed by FORWARD / BACKWARD
+    adjacency = [graph.graph, graph.reverse_graph()]
+    distances: list[dict[Node, float]] = [{source: 0.0}, {goal: 0.0}]
+    previous: list[Previous] = [{source: None}, {goal: None}]
+    # Priority queues store (priority, node), where priority = distance +/- potential
+    pq: list[list[tuple[float, Node]]] = [
+        [(potential(source), source)],
+        [(-potential(goal), goal)],
+    ]
+    visited: list[set[Node]] = [set(), set()]
 
-        # While both searches have unexplored nodes, continue searching
-        while pq[FORWARD] and pq[BACKWARD]:
-            # Stopping rule is: stop when the sum of the minimum distances of the two searches is greater than or equal to the best complete route found so far.
-            # If this is the case, no more routes can be shorter, so we can stop.
-            if pq[FORWARD][0][0] + pq[BACKWARD][0][0] >= best_distance:
-                break
+    # Length of the best complete route found so far, and the node where the two searches met on it
+    best_distance = float("inf")
+    meeting_node: Node | None = None
 
-            # Choose which direction to expand based on the closest unexplored node in each search
-            if pq[FORWARD][0][0] <= pq[BACKWARD][0][0]:
-                direction = FORWARD
-            else:
-                direction = BACKWARD
-            
-            # The other direction is the opposite of the current direction
-            other = 1 - direction
+    # While both searches have unexplored nodes, continue searching
+    while pq[FORWARD] and pq[BACKWARD]:
+        # Stopping rule: stop when the sum of the two lowest priorities is greater than or equal to the best route found so far.
+        # The potentials cancel out when added (+p and -p), so the sum is still a lower bound on any route not yet found.
+        if pq[FORWARD][0][0] + pq[BACKWARD][0][0] >= best_distance:
+            break
 
-            # Pop the closest node for this direction
-            current_distance, current_node = heappop(pq[direction])
+        # Choose which direction to expand based on the lowest priority in each search
+        if pq[FORWARD][0][0] <= pq[BACKWARD][0][0]:
+            direction = FORWARD
+        else:
+            direction = BACKWARD
 
-            # Check if node has been visited by this search, if so continue
-            if current_node in visited[direction]:
-                continue
-            # Else add node to visited
-            else:
-                visited[direction].add(current_node)
+        # The other direction is the opposite of the current direction
+        other = 1 - direction
 
+        # Pop the lowest-priority node for this direction
+        _, current_node = heappop(pq[direction])
 
+        # Check if node has been visited by this search, if so continue
+        if current_node in visited[direction]:
+            continue
+        # Else add node to visited
+        visited[direction].add(current_node)
 
-            # If the on_visit callback is provided, call it with the current node, its distance, and the direction of the search
-            if on_visit is not None:
-                on_visit(current_node, current_distance, direction)
+        # The priority includes the potential, so take the real distance from the distances dictionary
+        current_distance = distances[direction][current_node]
 
-            # For loop calculating the weight of each neighbor
-            for neighbor, weight in adjacency[direction][current_node].items():
-                neighbor_distance = current_distance + weight
+        # Let the caller see each node as it is visited (for animation / recording)
+        if on_visit is not None:
+            on_visit(current_node, previous[direction][current_node], direction)
 
-                # If the calculated distance is less than the current distance for this neighbor in this direction, update it and push to the heap
-                if neighbor_distance < distances[direction].get(neighbor, float("inf")):
-                    distances[direction][neighbor] = neighbor_distance
-                    previous[direction][neighbor] = current_node
-                    heappush(pq[direction], (neighbor_distance, neighbor))
+        # For loop calculating the weight of each neighbor
+        for neighbor, weight in adjacency[direction][current_node].items():
+            neighbor_distance = current_distance + weight
 
-                # Checks if the neighbor has been visited by the other search
-                # if so, calculates the total distance of the route through this neighbor and checks if it's the best route found so far
-                if neighbor in distances[other]:
-                    route_distance = distances[direction][neighbor] + distances[other][neighbor]
-                    if route_distance < best_distance:
-                        best_distance = route_distance
-                        meeting_node = neighbor
+            # If the calculated distance is less than the current distance for this neighbor in this direction, update it and push to the heap
+            if neighbor_distance < distances[direction].get(
+                neighbor, float("inf")
+            ):
+                distances[direction][neighbor] = neighbor_distance
+                previous[direction][neighbor] = current_node
+                priority = neighbor_distance + sign[direction] * potential(
+                    neighbor
+                )
+                heappush(pq[direction], (priority, neighbor))
 
-        # Searches never met therefore the goal can't be reached
-        if meeting_node is None:
-            return float("inf"), []
+            # Checks if the neighbor has been reached by the other search
+            # if so, calculates the total distance of the route through this neighbor and checks if it's the best route found so far
+            if neighbor in distances[other]:
+                route_distance = (
+                    distances[direction][neighbor] + distances[other][neighbor]
+                )
+                if route_distance < best_distance:
+                    best_distance = route_distance
+                    meeting_node = neighbor
 
-        # Build the first half: follow forward predecessors back from the meeting node to the source
-        route = []
-        current_node = meeting_node
-        while current_node is not None:
-            route.append(current_node)
-            current_node = previous[FORWARD][current_node]
-        route.reverse()
+    # Searches never met therefore the goal can't be reached
+    if meeting_node is None:
+        return float("inf"), []
 
-        # Build the second half: follow backward predecessors from the meeting node on to the goal
-        current_node = previous[BACKWARD][meeting_node]
-        while current_node is not None:
-            route.append(current_node)
-            current_node = previous[BACKWARD][current_node]
+    # First half: source -> meeting node, from the forward search
+    route = trace_route(previous[FORWARD], meeting_node)
 
-        return best_distance, route
+    # Second half: follow backward previous links from the meeting node on to the goal
+    current_node = previous[BACKWARD][meeting_node]
+    while current_node is not None:
+        route.append(current_node)
+        current_node = previous[BACKWARD][current_node]
 
-    
+    return best_distance, route
