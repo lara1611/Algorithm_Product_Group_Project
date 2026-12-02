@@ -11,8 +11,12 @@ from typing import Any
 # Type aliases for clarity
 type Node = Hashable
 type Coord = tuple[float, float]  # (lat, lon)
-type Adjacency = dict[Node, dict[Node, float]] # {node: {neighbour: weight, ...}, ...}
-type Previous = dict[Node, Node | None] # {node: previous_node, ...} - used to trace the route back from goal to source
+type Adjacency = dict[
+    Node, dict[Node, float]
+]  # {node: {neighbour: weight, ...}, ...}
+type Previous = dict[
+    Node, Node | None
+]  # {node: previous_node, ...} - used to trace the route back from goal to source
 
 # Search directions, passed to on_visit so the renderer can colour each search
 FORWARD, BACKWARD = 0, 1
@@ -28,7 +32,7 @@ EARTH_RADIUS_M = 6_371_009
 # Straight-line (great-circle) distance in metres between two (lat, lon) points
 # uses the haversine formula, which is accurate for small distances (like walking routes)
 # The formula is taken from https://en.wikipedia.org/wiki/Haversine_formula
-def haversine(a: Coord, b: Coord):
+def haversine(a: Coord, b: Coord) -> float:
     lat1, lon1 = map(math.radians, a)
     lat2, lon2 = map(math.radians, b)
     h = (
@@ -37,10 +41,15 @@ def haversine(a: Coord, b: Coord):
     )
     return 2 * EARTH_RADIUS_M * math.asin(min(1.0, math.sqrt(h)))
 
+
 class Graph:
     # Graph format: {node: {neighbour: weight, ...}, ...}
     # coords format: {node: (lat, lon), ...} - optional, only needed for A* heuristics
-    def __init__(self, graph: Adjacency | None = None, coords: dict[Node, Coord] | None = None):
+    def __init__(
+        self,
+        graph: Adjacency | None = None,
+        coords: dict[Node, Coord] | None = None,
+    ):
         self.graph: Adjacency = graph if graph is not None else {}
         self.coords: dict[Node, Coord] = coords if coords is not None else {}
 
@@ -50,7 +59,7 @@ class Graph:
 
     # Create a graph from an OSMnx graph, keeping each node's coordinates for the heuristic
     @classmethod
-    def from_osmnx(cls, G: Any, weight: str = "length"):
+    def from_osmnx(cls, G: Any, weight: str = "length") -> "Graph":
         adj: Adjacency = {node: {} for node in G.nodes}
         for u, v, data in G.edges(data=True):
             w = float(data[weight])
@@ -64,7 +73,7 @@ class Graph:
         return cls(adj, coords)
 
     # Add a two-way edge (as the map is walking paths, so all edges are two-way) to the graph, with a weight
-    def add_edge(self, node1: Node, node2: Node, weight: float):
+    def add_edge(self, node1: Node, node2: Node, weight: float) -> None:
         if weight < 0:
             raise ValueError("Edge weights must be non-negative")
 
@@ -77,7 +86,7 @@ class Graph:
 
     # Reverse graph for backward search (v -> u for every u -> v)
     # As edges are two-way (walking routes), this is the same as the original graph, but it is built to allow for one-way edges in future
-    def reverse_graph(self):
+    def reverse_graph(self) -> Adjacency:
         if self._reverse is None:
             reverse: Adjacency = {node: {} for node in self.graph}
             for u, neighbours in self.graph.items():
@@ -87,7 +96,7 @@ class Graph:
         return self._reverse
 
     # Estimated distance in metres between two nodes (0 if either has no coordinates)
-    def heuristic(self, a: Node, b: Node):
+    def heuristic(self, a: Node, b: Node) -> float:
         if a in self.coords and b in self.coords:
             return haversine(self.coords[a], self.coords[b])
         return 0.0
@@ -95,7 +104,7 @@ class Graph:
 
 # Follow previous links back from end to the start, and return the route start -> end
 # Returns a list of nodes, or an empty list if the end node is not reachable from the start
-def trace_route(previous: Previous, end: Node):
+def trace_route(previous: Previous, end: Node) -> list[Node]:
     route: list[Node] = []
     current_node: Node | None = end
     while current_node is not None:

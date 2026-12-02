@@ -5,8 +5,14 @@ from heapq import heappop, heappush
 
 from .graph import FORWARD, Graph, Node, Previous, VisitCallback, trace_route
 
+
 # Calculate the shortest path. Returns (distance, route) or (inf, []) if no path exists
-def dijkstra(graph: Graph, source: Node, goal: Node, on_visit: VisitCallback | None = None):
+def dijkstra(
+    graph: Graph,
+    source: Node,
+    goal: Node,
+    on_visit: VisitCallback | None = None,
+) -> tuple[float, list[Node]]:
     # Only the source has a known distance at the start; anything missing counts as infinite
     distances: dict[Node, float] = {source: 0.0}
 

@@ -4,13 +4,11 @@
 
 from collections.abc import Callable
 
+from .astar import a_star_search
 from .bi_directional import bidirectional_astar
 from .dijkstra import dijkstra
 from .graph import Graph, Node, VisitCallback
 from .weighted_astar import weighted_a_star_srch
-from .astar import a_star_search
-
-from backend.app.algorithms import astar, bi_directional
 
 type Algorithm = Callable[
     [Graph, Node, Node, VisitCallback | None], tuple[float, list[Node]]
