@@ -1,11 +1,11 @@
 /**
  * MapPage.test.tsx
- * @author Thomas Noakes
+ * @author Thomas Noakes, Alexander Thomson
  */
 
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 
 import { MapPage } from "./MapPage";
@@ -304,6 +304,63 @@ describe("MapPage", () => {
             const { container } = renderMapPage();
 
             expect(container.querySelectorAll("section")).toHaveLength(2);
+        });
+    });
+
+    describe("route calculation", () => {
+        afterEach(() => {
+            vi.restoreAllMocks();
+        });
+
+        it("sends the selected incline weight in the /api/route fetch payload", async () => {
+            const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue({
+                ok: true,
+                json: async () => ({
+                    algorithm: "astar",
+                    found: true,
+                    nodes: {},
+                    events: [],
+                    route: [],
+                    distance_m: 120.5,
+                    stats: { visited: 10, runtime_ms: 1.2 },
+                }),
+            } as Response);
+
+            renderMapPage();
+
+            // Open Settings and choose an incline weight
+            fireEvent.click(
+                screen.getByRole("button", { name: /settings/i }),
+            );
+            fireEvent.change(screen.getByLabelText(/incline effect/i), {
+                target: { value: "high" },
+            });
+
+            // Select Start and Destination pins, then submit
+            clickMap(50.73568, -3.53432);
+            clickMap(50.73612, -3.53199);
+            fireEvent.click(
+                screen.getByRole("button", { name: /calculate route/i }),
+            );
+
+            await waitFor(() => {
+                expect(fetchSpy).toHaveBeenCalledTimes(1);
+            });
+
+            const [url, options] = fetchSpy.mock.calls[0] ?? [];
+            expect(url).toBe("http://localhost:8000/api/route");
+            expect(options?.method).toBe("POST");
+            expect(JSON.parse(options?.body as string)).toEqual({
+                start: [50.73568, -3.53432],
+                end: [50.73612, -3.53199],
+                algorithm: "astar",
+                incline: "high",
+            });
+
+            // Wait for the post-fetch state update to settle cleanly
+            expect(
+                await screen.findByText(/Distance: 120\.5 m/),
+            ).toBeInTheDocument();
         });
     });
 });

@@ -41,3 +41,5 @@ export type AlgorithmName =
     | "dijkstra"
     | "bidirectional_astar"
     | "weighted_astar";
+
+export type InclineLevel = "none" | "low" | "medium" | "high";

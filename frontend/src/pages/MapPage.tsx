@@ -20,6 +20,7 @@ import { GraphOverlay } from "../components/graph/GraphOverlay";
 import type {
     AlgorithmName,
     RouteResponse,
+    InclineLevel
 } from "../components/graph/GraphTypes";
 
 type MapPosition = {
@@ -211,14 +212,14 @@ export function MapPage() {
         { value: "weighted_astar", label: "Weighted A*" },
     ];
 
-    const incline = [
-        { value: "none", label: "No Incline Included" },
-        { value: "low", label: "Low Effect of Incline" },
-        { value: "medium", label: "Medium Effect of Incline" },
-        { value: "high", label: "High Effect of Incline" },
-    ];
+    const incline: { value: InclineLevel; label: string }[] = [
+    { value: "none", label: "No Incline Included" },
+    { value: "low", label: "Low Effect of Incline" },
+    { value: "medium", label: "Medium Effect of Incline" },
+    { value: "high", label: "High Effect of Incline" },
+];
 
-    const [inc, setInc] = useState("");
+const [inc, setInc] = useState<InclineLevel>("none");
     const [blockArea, setBlockArea] = useState(false);
 
     const [algo, setAlgo] = useState<AlgorithmName>("astar");
@@ -249,6 +250,7 @@ export function MapPage() {
                     start: [startPosition.lat, startPosition.lng],
                     end: [endPosition.lat, endPosition.lng],
                     algorithm: algo,
+                    incline: inc,
                 }),
             });
 
@@ -314,9 +316,10 @@ export function MapPage() {
                     <br></br>
 
                     <select /**incline button */
-                        id="start"
+                        id="incline-select"
+                        aria-label="Incline Effect"
                         value={inc}
-                        onChange={(e) => setInc(e.target.value)}
+                        onChange={(e) => setInc(e.target.value as InclineLevel)}
                         className="w-64 rounded-lg border-2 border-white/20 bg-white/5 px-4 py-2 cursor-pointer
                     hover:border-green-400 focus:outline-none focus:border-green-400"
                     >
