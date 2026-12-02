@@ -1,5 +1,6 @@
 # OSMnx response cache
 .osmnx_cache/
+cache/
 
 # Build OSM graphs
 data/*.graphml

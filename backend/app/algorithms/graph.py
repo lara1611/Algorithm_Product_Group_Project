@@ -5,12 +5,13 @@
 # a Graph, so one graph loaded at start-up can be used by all of them.
 
 import math
-from collections.abc import Callable, Hashable
+from collections.abc import Callable, Hashable, Iterable
 from typing import Any
 
 # Type aliases for clarity
 type Node = Hashable
 type Coord = tuple[float, float]  # (lat, lon)
+type Edge = tuple[Node, Node]  # (from, to)
 type Adjacency = dict[
     Node, dict[Node, float]
 ]  # {node: {neighbour: weight, ...}, ...}
@@ -45,19 +46,24 @@ def haversine(a: Coord, b: Coord) -> float:
 class Graph:
     # Graph format: {node: {neighbour: weight, ...}, ...}
     # coords format: {node: (lat, lon), ...} - optional, only needed for A* heuristics
+    # elevations format: {node: metres above sea level, ...} - optional, only needed for incline weighting
+
     def __init__(
         self,
         graph: Adjacency | None = None,
         coords: dict[Node, Coord] | None = None,
+        elevations: dict[Node, float] | None = None,
     ):
         self.graph: Adjacency = graph if graph is not None else {}
         self.coords: dict[Node, Coord] = coords if coords is not None else {}
+        self.elevations: dict[Node, float] = (elevations if elevations is not None else {})
 
         # Reverse graph for backward searches, built the first time it's needed.
         # Change the graph through add_edge so this is kept up to date
         self._reverse: Adjacency | None = None
 
     # Create a graph from an OSMnx graph, keeping each node's coordinates for the heuristic
+    # and its elevation (if the map has had elevations added) for incline weighting
     @classmethod
     def from_osmnx(cls, G: Any, weight: str = "length") -> "Graph":
         adj: Adjacency = {node: {} for node in G.nodes}
@@ -70,7 +76,14 @@ class Graph:
             node: (float(data["y"]), float(data["x"]))
             for node, data in G.nodes(data=True)
         }
-        return cls(adj, coords)
+
+        elevations: dict[Node, float] = {}
+        for node, data in G.nodes(data=True):
+            elevation = data.get("elevation")
+            # Missing or NaN elevations are skipped - those edges are treated as flat
+            if elevation is not None and not math.isnan(float(elevation)):
+                elevations[node] = float(elevation)
+        return cls(adj, coords, elevations)
 
     # Add a two-way edge (as the map is walking paths, so all edges are two-way) to the graph, with a weight
     def add_edge(self, node1: Node, node2: Node, weight: float) -> None:
@@ -85,7 +98,8 @@ class Graph:
         self._reverse = None
 
     # Reverse graph for backward search (v -> u for every u -> v)
-    # As edges are two-way (walking routes), this is the same as the original graph, but it is built to allow for one-way edges in future
+    # Walking edges start two-way, but incline weighting makes uphill and downhill
+    # cost different amounts, so the reverse graph is no longer the same as the original
     def reverse_graph(self) -> Adjacency:
         if self._reverse is None:
             reverse: Adjacency = {node: {} for node in self.graph}
@@ -100,6 +114,27 @@ class Graph:
         if a in self.coords and b in self.coords:
             return haversine(self.coords[a], self.coords[b])
         return 0.0
+
+    # A new graph with the same nodes, coordinates and elevations but different edge weights
+    def with_adjacency(self, graph: Adjacency) -> "Graph":
+        return Graph(graph, self.coords, self.elevations)
+
+    # A copy of the graph with some directed edges removed (used for avoided areas).
+    # Only the neighbour dictionaries that change are copied, the rest are shared with
+    # this graph, so this is fast even on the full Exeter map.
+    # The algorithms never change the graph, so sharing the dictionaries is safe.
+    def without_edges(self, blocked: Iterable[Edge]) -> "Graph":
+        blocked_from: dict[Node, set[Node]] = {}
+        for u, v in blocked:
+            blocked_from.setdefault(u, set()).add(v)
+        if not blocked_from:
+            return self
+
+        adj: Adjacency = dict(self.graph)
+        for u, removed in blocked_from.items():
+            if u in adj:
+                adj[u] = {v: w for v, w in adj[u].items() if v not in removed}
+        return self.with_adjacency(adj)
 
 
 # Follow previous links back from end to the start, and return the route start -> end

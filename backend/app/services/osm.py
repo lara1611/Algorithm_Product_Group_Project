@@ -9,6 +9,10 @@ ox.settings.cache_folder = "./.osmnx_cache"
 
 EXETER_PLACE = "Exeter, Devon, England"
 
+# Walking network, to match the routing graph (routes are pedestrian only)
+NETWORK_TYPE = "walk"
+DEFAULT_GRAPH_FP = "data/exeter_walk.graphml"
+
 
 def _get_graph_from_place(place: str = EXETER_PLACE) -> nx.MultiDiGraph:
     """
@@ -17,13 +21,14 @@ def _get_graph_from_place(place: str = EXETER_PLACE) -> nx.MultiDiGraph:
     Initial download takes a while.
     """
     G = ox.graph_from_place(
-        place, network_type="drive", simplify=False, retain_all=False
+        place, network_type=NETWORK_TYPE, simplify=False, retain_all=False
     )
 
     return G
 
 
-def _save_graph(G: nx.MultiDiGraph, fp: str = "data/exeter.graphml") -> None:
+
+def _save_graph(G: nx.MultiDiGraph, fp: str = DEFAULT_GRAPH_FP) -> None:
     """
     Saves the graph to a local file.
     """
@@ -34,7 +39,7 @@ def get_graph(
     place: str = EXETER_PLACE,
     save: bool = True,
     *,
-    fp: str = "data/exeter.graphml",
+    fp: str = DEFAULT_GRAPH_FP,
 ) -> nx.MultiDiGraph:
     """
     Gets the graph of nodes.
@@ -53,9 +58,6 @@ def get_graph(
             # Choose to save it
             _save_graph(G, fp)
         return G
-
-
-G = get_graph(save=True)
 
 
 def _sanitise_value(value: object) -> object:
