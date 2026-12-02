@@ -170,6 +170,7 @@ def main() -> None:
 
     uvicorn.run("app.main:app", reload=True)
 
+from app.api.routes import router
 
 if __name__ == "__main__":
     main()

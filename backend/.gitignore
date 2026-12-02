@@ -1,3 +1,9 @@
+# OSMnx response cache
+.osmnx_cache/
+
+# Build OSM graphs
+data/*.graphml
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]

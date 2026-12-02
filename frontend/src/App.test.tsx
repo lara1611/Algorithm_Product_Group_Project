@@ -3,9 +3,19 @@
  * @author Thomas Noakes
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { App } from "./App";
+import { checkBackend } from "./services/api";
+
+// Stub the API service so that rendering App does not perform a real network
+// request. jsdom's fetch cannot resolve the relative "/api/health" URL.
+vi.mock("./services/api", () => ({
+    checkBackend: vi.fn().mockResolvedValue({
+        status: "ok",
+        message: "Service is healthy",
+    }),
+}));
 
 // Replace the layout with a mock-up of the router's Outlet.
 // Used to verify App nests its routes inside the shared layout.
@@ -34,11 +44,21 @@ vi.mock("./pages/MapPage", () => ({
 }));
 
 /**
+ * Before each test, reset call counts on the mocked API service and silence
+ * the application's health-check logging.
+ */
+beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(console, "log").mockImplementation(() => {});
+});
+
+/**
  * After each test, clean the history and revert to "/" (index)
  */
 afterEach(() => {
     cleanup();
     window.history.replaceState({}, "", "/");
+    vi.restoreAllMocks();
 });
 
 /**
@@ -57,6 +77,13 @@ function renderAtPath(path: string) {
  * Define the test suite.
  */
 describe("App routing", () => {
+    // Health check
+    it("checks the backend health on mount", () => {
+        renderAtPath("/");
+
+        expect(vi.mocked(checkBackend)).toHaveBeenCalledTimes(1);
+    });
+
     // HomePage
     it("renders the home page at /", () => {
         renderAtPath("/");
