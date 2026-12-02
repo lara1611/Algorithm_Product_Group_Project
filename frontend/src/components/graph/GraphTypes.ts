@@ -37,7 +37,4 @@ export type RouteResponse = {
 
 // Supported algorithm identifiers matching backend/app/algorithms/.
 export type AlgorithmName =
-    | "astar"
-    | "weighted_astar"
-    | "dijkstra"
-    | "bidirectional";
+    "astar" | "weighted_astar" | "dijkstra" | "bidirectional";

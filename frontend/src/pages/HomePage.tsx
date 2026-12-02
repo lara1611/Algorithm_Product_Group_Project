@@ -11,35 +11,11 @@
  * @returns {JSX.Element} The home page's welcome section.
  */
 
-import mapimg from "./images/mapimg.png"
-import algoimg from "./images/algo.png"
-
-type TableProps = {
-  headers: string[];
-  rows: React.ReactNode[][];
-};
+import mapimg from "./images/mapimg.png";
+import algoimg from "./images/algo.png";
 
 import { Button } from "../components/ui/Button";
 import { useNavigate } from "react-router-dom";
-import { map } from "leaflet";
-
-
-const Table = ({ headers, rows }: TableProps) => (
-  <table>
-    <thead>
-      <tr>
-        {headers.map((h) => <th key={h}>{h}</th>)}
-      </tr>
-    </thead>
-    <tbody>
-      {rows.map((row, i) => (
-        <tr key={i}>
-          {row.map((cell, j) => <td key={j}>{cell}</td>)}
-        </tr>
-      ))}
-    </tbody>
-  </table>
-);
 
 export function HomePage() {
     const navigate = useNavigate();
@@ -56,51 +32,52 @@ export function HomePage() {
                 </h2>
             </section>
 
-      <section>
-        <p> 
-          Use multiple pathfinding algorithms to calculate optimal walking routes around Exeter!
+            <section>
+                <p>
+                    Use multiple pathfinding algorithms to calculate optimal
+                    walking routes around Exeter!
+                </p>
+            </section>
 
-        </p>
-        
+            <br></br>
 
-      </section>
-
-
-      <br></br>
-
-     <div className="flex gap-4 justify-center">
-      <Button
-        variant="ghost"
-        onClick={() => navigate("map")}
-        className="h-auto! w-56 p-0! overflow-hidden rounded-xl border-2 border-white/20 bg-white/5
+            <div className="flex gap-4 justify-center">
+                <Button
+                    variant="ghost"
+                    onClick={() => navigate("map")}
+                    className="h-auto! w-56 p-0! overflow-hidden rounded-xl border-2 border-white/20 bg-white/5
            hover:scale-105 transition-all duration-300 cursor-pointer"
-      >
-        <div className="flex w-full flex-col">
-          <img src={mapimg} alt="A* search" className="aspect-square w-full object-cover" />
-          <div className="border-t border-white/20 px-4 py-3 text-left text-lg font-semibold truncate">
-            Map
-          </div>
-        </div>
-      </Button>
-     
-      <Button
-        variant="ghost"
-        onClick={() => navigate("algorithms")}
-        className="h-auto! w-56 p-0! overflow-hidden rounded-xl border-2 border-white/20 bg-white/5
-           hover:scale-105 transition-all duration-300 cursor-pointer"
-      >
-        <div className="flex w-full flex-col">
-          <img src={algoimg} alt="A* search" className="aspect-square w-full object-cover" />
-          <div className="border-t border-white/20 px-4 py-3 text-left text-lg font-semibold truncate">
-            Algorithms
-          </div>
-        </div>
-      </Button>
+                >
+                    <div className="flex w-full flex-col">
+                        <img
+                            src={mapimg}
+                            alt="A* search"
+                            className="aspect-square w-full object-cover"
+                        />
+                        <div className="border-t border-white/20 px-4 py-3 text-left text-lg font-semibold truncate">
+                            Map
+                        </div>
+                    </div>
+                </Button>
 
-      
-            
-    </div>  
-            
+                <Button
+                    variant="ghost"
+                    onClick={() => navigate("algorithms")}
+                    className="h-auto! w-56 p-0! overflow-hidden rounded-xl border-2 border-white/20 bg-white/5
+           hover:scale-105 transition-all duration-300 cursor-pointer"
+                >
+                    <div className="flex w-full flex-col">
+                        <img
+                            src={algoimg}
+                            alt="A* search"
+                            className="aspect-square w-full object-cover"
+                        />
+                        <div className="border-t border-white/20 px-4 py-3 text-left text-lg font-semibold truncate">
+                            Algorithms
+                        </div>
+                    </div>
+                </Button>
+            </div>
         </div>
     );
 }

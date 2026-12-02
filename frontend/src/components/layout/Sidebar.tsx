@@ -3,7 +3,14 @@
  * @author Thomas Noakes
  */
 
-import { Activity, ComputerIcon, House, Map, Settings, SheetIcon} from "lucide-react";
+import {
+    Activity,
+    ComputerIcon,
+    House,
+    Map,
+    Settings,
+    SheetIcon,
+} from "lucide-react";
 import { NavLink } from "react-router-dom";
 
 import { Button } from "../ui/Button";
@@ -12,9 +19,8 @@ import { Button } from "../ui/Button";
 const links = [
     { to: "/", label: "Home", icon: House, end: true },
     { to: "/map", label: "Map", icon: Map, end: false },
-    {to : "/algorithms", label: "Algorithms", icon: ComputerIcon, end: false},
-    {to : "/resources", label: "Resources", icon: SheetIcon, end: false},
-    
+    { to: "/algorithms", label: "Algorithms", icon: ComputerIcon, end: false },
+    { to: "/resources", label: "Resources", icon: SheetIcon, end: false },
 ];
 // TODO: add further links
 

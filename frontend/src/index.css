@@ -46,26 +46,25 @@
     --color-accent-hover: var(--accent-hover);
 }
 
-
 @layer base {
-  table {
-    @apply w-full border-collapse my-4 text-sm;
-  }
-  th,
-  td {
-    @apply border border-white/20 px-3 py-2 text-left align-top;
-  }
-  th {
-    @apply bg-white/10 font-semibold;
-  }
-  tbody tr:nth-child(even) {
-    @apply bg-white/5;
-  }
+    table {
+        @apply w-full border-collapse my-4 text-sm;
+    }
+    th,
+    td {
+        @apply border border-white/20 px-3 py-2 text-left align-top;
+    }
+    th {
+        @apply bg-white/10 font-semibold;
+    }
+    tbody tr:nth-child(even) {
+        @apply bg-white/5;
+    }
 
-  pre {
-    @apply bg-white/5 border border-white/10 rounded-md p-4 my-4 overflow-x-auto text-sm leading-relaxed;
-  }
-  code {
-    @apply font-mono;
-  }
+    pre {
+        @apply bg-white/5 border border-white/10 rounded-md p-4 my-4 overflow-x-auto text-sm leading-relaxed;
+    }
+    code {
+        @apply font-mono;
+    }
 }
