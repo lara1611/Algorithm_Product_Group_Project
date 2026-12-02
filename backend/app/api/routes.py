@@ -5,9 +5,10 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 
 from app.algorithms.graph import Node
+from app.algorithms.incline import Incline, route_elevation_change, route_length
 from app.algorithms.registry import ALGORITHMS
-from app.schemas.route import RouteRequest, RouteResponse, RouteStats
-from app.services.map import MAX_SNAP_DISTANCE_M, MapIndex
+from app.schemas.route import InclineOptionsResponse, RouteRequest, RouteResponse, RouteStats
+from app.services.map import MAX_SNAP_DISTANCE_M, MapIndex, make_areas
 from app.services.osm import EXETER_PLACE, get_geojson
 
 router = APIRouter()
@@ -22,6 +23,15 @@ async def health_check() -> dict[str, str]:
 def list_algorithms() -> list[str]:
     # Names the frontend can send as "algorithm"
     return list(ALGORITHMS)
+
+@router.get("/inclines")
+def list_inclines(request: Request) -> InclineOptionsResponse:
+    # Values the frontend can send as "incline". If elevation_available is
+    # false the map has no height data, so the frontend could grey the choice out
+    map_index: MapIndex = request.app.state.map_index
+    return InclineOptionsResponse(
+        levels=list(Incline), elevation_available=map_index.has_elevation
+    )
 
 
 @router.get("/geojson")
@@ -51,7 +61,10 @@ def get_geojson_route(
 @router.post("/route")
 def find_route(body: RouteRequest, request: Request) -> RouteResponse:
     """
-    Find the shortest route between two points using the chosen algorithm.
+    Find the best route between two points using the chosen algorithm.
+
+    The route can be made to avoid hills (``incline``) and to stay out of
+    polygons drawn on the map (``avoid_areas``).
 
     Returns the route, its distance, search statistics, and every visited node
     so the frontend can animate the search.
@@ -77,6 +90,17 @@ def find_route(body: RouteRequest, request: Request) -> RouteResponse:
             detail="Start or end point is too far from any path on the map",
         )
 
+    # A route can't start or finish inside an area it has to avoid
+    areas = make_areas(body.avoid_areas)
+    if map_index.in_areas(start, areas) or map_index.in_areas(end, areas):
+        raise HTTPException(
+            status_code=422,
+            detail="Start or end point is inside an avoided area",
+        )
+
+    # Incline weights + avoided areas removed
+    graph, blocked_edges = map_index.routing_graph(body.incline, areas)
+
     # Record every visit for the animation
     events: list[tuple[str, str | None, int]] = []
     visited_nodes: set[Node] = set()
@@ -88,18 +112,33 @@ def find_route(body: RouteRequest, request: Request) -> RouteResponse:
         visited_nodes.add(node)
 
     started = time.perf_counter()
-    distance, route = ALGORITHMS[body.algorithm](
-        map_index.graph, start, end, record
-    )
+    cost, route = ALGORITHMS[body.algorithm](graph, start, end, record)
     runtime_ms = (time.perf_counter() - started) * 1000
 
-    found = distance != float("inf")
+    found = cost != float("inf")
+    gain = loss = None
+    if found and map_index.has_elevation:
+        gain, loss = route_elevation_change(map_index.graph, route)
+
     return RouteResponse(
         algorithm=body.algorithm,
         found=found,
-        distance_m=distance if found else None,
+        # The algorithm's total includes incline penalties, so measure the real
+        # distance on the plain map
+        distance_m=route_length(map_index.graph, route) if found else None,
+        cost=cost if found else None,
+        incline=body.incline,
+        incline_applied=(
+            body.incline != Incline.NONE and map_index.has_elevation
+        ),
+        elevation_gain_m=gain,
+        elevation_loss_m=loss,
         route=[coords[n] for n in route],
-        stats=RouteStats(visited=len(events), runtime_ms=runtime_ms),
+        stats=RouteStats(
+            visited=len(events),
+            runtime_ms=runtime_ms,
+            blocked_edges=blocked_edges,
+        ),
         nodes={str(n): coords[n] for n in visited_nodes},
         events=events,
     )
