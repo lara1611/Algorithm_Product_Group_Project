@@ -5,7 +5,7 @@
 
 
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
     CircleMarker,
     MapContainer,
@@ -103,6 +103,62 @@ export function MapPage() {
     const [selectedPosition, setSelectedPosition] =
         useState<MapPosition | null>(null);
 
+    // Animation state starts at 0 so the overlay stays hidden until played.
+    const [visibleStepCount, setVisibleStepCount] = useState(0);
+    const [isPlaying, setIsPlaying] = useState(false);
+    const [speedMs, setSpeedMs] = useState(400);
+
+    const events = MOCK_ROUTE_RESPONSE.events;
+    const totalSteps = events.length;
+    const isFinished = visibleStepCount >= totalSteps;
+    const routeProgress =
+        isFinished && MOCK_ROUTE_RESPONSE.found ? 1 : 0;
+
+    // Advances the explored edge animation on an interval while playing.
+    useEffect(() => {
+        if (!isPlaying) {
+            return;
+        }
+
+        const timerId = window.setInterval(() => {
+            setVisibleStepCount((prev) => {
+                const next = prev + 1;
+                if (next >= totalSteps) {
+                    setIsPlaying(false);
+                    return totalSteps;
+                }
+                return next;
+            });
+        }, speedMs);
+
+        return () => window.clearInterval(timerId);
+    }, [isPlaying, totalSteps, speedMs]);
+
+    // Starts or replays the search animation from the beginning if already finished.
+    function handlePlay() {
+        if (visibleStepCount >= totalSteps) {
+            setVisibleStepCount(0);
+        }
+        setIsPlaying(true);
+    }
+
+    // Pauses automatic step playback.
+    function handlePause() {
+        setIsPlaying(false);
+    }
+
+    // Advances the search by a single explored node/edge.
+    function handleStep() {
+        setIsPlaying(false);
+        setVisibleStepCount((prev) => Math.min(prev + 1, totalSteps));
+    }
+
+    // Clears all explored edges and resets the animation to step 0.
+    function handleReset() {
+        setIsPlaying(false);
+        setVisibleStepCount(0);
+    }
+
     const algos = [
         {value: "a-star", label: "A* Algorithm"},
         {value: "djikstra", label: "Djikstra's Algorithm"},
@@ -121,7 +177,6 @@ export function MapPage() {
     const [blockArea, setBlockArea] = useState(false);
 
     const [algo, setAlgo] = useState("")
-    const [result, setResult] = useState(""); 
     async function handleSubmit() {
         if(algo !== ""){
             //submit choice to backend
