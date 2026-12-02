@@ -14,6 +14,8 @@ import { HomePage } from "./pages/HomePage";
 import { MapPage } from "./pages/MapPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { checkBackend } from "./services/api";
+import { ResourcePage } from "./pages/Resources";
+import { AlgorithmsPage } from "./pages/AlgorithmsPage";
 
 /**
  * Composes the application's theme provider, router and pages.
@@ -37,6 +39,8 @@ export function App() {
                     <Route element={<AppLayout />}>
                         <Route index element={<HomePage />} />
                         <Route path="map" element={<MapPage />} />
+                        <Route path="resources" element={<ResourcePage />} />
+                        <Route path="Algorithms" element={<AlgorithmsPage />} />
                         <Route path="*" element={<NotFoundPage />} />
                     </Route>
                 </Routes>
