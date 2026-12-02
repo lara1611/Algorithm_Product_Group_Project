@@ -144,7 +144,9 @@ describe("MapPage", () => {
             renderMapPage();
 
             expect(
-                screen.getByText("Click to select a location"),
+                screen.getByText(
+                    "Click once for Start, then click again for Destination",
+                ),
             ).toBeInTheDocument();
         });
 
@@ -211,9 +213,9 @@ describe("MapPage", () => {
         it("prompts the user when nothing is selected", () => {
             renderMapPage();
 
-            expect(screen.getByText("Selected location")).toBeInTheDocument();
+            expect(screen.getByText("Selected locations")).toBeInTheDocument();
             expect(
-                screen.getByText("Click the map to choose a location."),
+                screen.getByText("Start: Click map | Destination: Click map"),
             ).toBeInTheDocument();
             expect(
                 screen.queryByTestId("circle-marker"),
@@ -229,10 +231,19 @@ describe("MapPage", () => {
 
             clickMap(50.735678, -3.534321);
 
-            expect(screen.getByText("50.73568, -3.53432")).toBeInTheDocument();
             expect(
-                screen.queryByText("Click the map to choose a location."),
-            ).not.toBeInTheDocument();
+                screen.getByText(
+                    "Start: 50.73568, -3.53432 | Destination: Click map",
+                ),
+            ).toBeInTheDocument();
+
+            clickMap(50.736123, -3.531987);
+
+            expect(
+                screen.getByText(
+                    "Start: 50.73568, -3.53432 | Destination: 50.73612, -3.53199",
+                ),
+            ).toBeInTheDocument();
         });
 
         // Clicking the map draws a marker
@@ -262,7 +273,7 @@ describe("MapPage", () => {
             );
 
             expect(
-                screen.getByText("Click the map to choose a location."),
+                screen.getByText("Start: Click map | Destination: Click map"),
             ).toBeInTheDocument();
             expect(
                 screen.queryByTestId("circle-marker"),

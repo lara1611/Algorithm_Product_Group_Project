@@ -3,7 +3,7 @@
  * @author Alexander Thomson
  */
 
-// Coordinate tuple from backend ([lng, lat] per API spec).
+// Backend coordinates are [lat, lng], matching Leaflet directly.
 export type LatLngTuple = [number, number];
 
 // Matches FORWARD, BACKWARD = 0, 1 in graph.py.
@@ -18,13 +18,13 @@ export type SearchDirection =
 // Tuple [nodeId, parentId, direction] matching RouteResponse.events.
 export type VisitEvent = [string, string | null, SearchDirection];
 
-// Matches RouteStats in backend response.
+// Matches RouteStats in backend/app/schemas/route.py.
 export type RouteStats = {
     visited: number;
     runtime_ms: number;
 };
 
-// Matches RouteResponse in backend response.
+// Matches RouteResponse in backend/app/schemas/route.py.
 export type RouteResponse = {
     algorithm: string;
     found: boolean;
@@ -35,6 +35,9 @@ export type RouteResponse = {
     events: VisitEvent[];
 };
 
-// Supported algorithm identifiers matching backend/app/algorithms/.
+// Matches ALGORITHMS keys in backend/app/algorithms/registry.py.
 export type AlgorithmName =
-    "astar" | "weighted_astar" | "dijkstra" | "bidirectional";
+    | "astar"
+    | "dijkstra"
+    | "bidirectional_astar"
+    | "weighted_astar";
