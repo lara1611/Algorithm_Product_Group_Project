@@ -106,7 +106,9 @@ export function AlgorithmsPage() {
 
             <ExpandBox title="Weighted A*">
                 <br></br>
-                <p>Test</p>
+                <p>Weighted A* is a variant of A* that prioritises computational efficiency over path optimality by including a weight parameter that changes the heuristic estimate in the node evaluation. 
+                    This weight allows for control over the balance of number of node expansions and the suboptimality of the found path. 
+                    Classic A* guarantees the finding of the shortest path, whereas weighted A* provides increased speed and scalability at the cost of some optimality. </p>
             </ExpandBox>
         </div>
     );
