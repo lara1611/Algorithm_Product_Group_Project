@@ -7,6 +7,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
     CircleMarker,
     MapContainer,
+    Polygon,
+    Polyline,
     TileLayer,
     useMapEvents,
 } from "react-leaflet";
@@ -19,6 +21,7 @@ import "leaflet/dist/leaflet.css";
 import { GraphOverlay } from "../components/graph/GraphOverlay";
 import type {
     AlgorithmName,
+    LatLngTuple,
     RouteResponse,
     InclineLevel,
 } from "../components/graph/GraphTypes";
@@ -118,19 +121,42 @@ export function MapPage() {
     const [isPlaying, setIsPlaying] = useState(false);
     const lastFrameTimeRef = useRef<number | null>(null);
 
+    // Route options
+    const [inc, setInc] = useState<InclineLevel>("none");
+    const [algo, setAlgo] = useState<AlgorithmName>("astar");
+
+    // Blocked areas: completed polygons, plus the polygon being drawn.
+    const [blockArea, setBlockArea] = useState(false);
+    const [avoidAreas, setAvoidAreas] = useState<LatLngTuple[][]>([]);
+    const [draftArea, setDraftArea] = useState<LatLngTuple[]>([]);
+
     const events = routeData?.events ?? [];
     const totalSteps = events.length;
     const routeFound = routeData?.found ?? false;
 
+    /**
+     * Clears any calculated route and stops the animation. Used whenever the
+     * inputs change so stale results are not left on the map.
+     */
+    function resetRoute() {
+        setRouteData(null);
+        setErrorMessage(null);
+        setIsPlaying(false);
+        setProgress(0);
+        setRouteProgress(0);
+    }
+
     function handleMapClick(pos: MapPosition) {
+        // While drawing, every click adds a vertex to the blocked polygon.
+        if (blockArea) {
+            setDraftArea((prev) => [...prev, [pos.lat, pos.lng]]);
+            return;
+        }
+
         if (!startPosition || (startPosition && endPosition)) {
             setStartPosition(pos);
             setEndPosition(null);
-            setRouteData(null);
-            setErrorMessage(null);
-            setIsPlaying(false);
-            setProgress(0);
-            setRouteProgress(0);
+            resetRoute();
         } else {
             setEndPosition(pos);
         }
@@ -220,10 +246,35 @@ export function MapPage() {
         { value: "high", label: "High Effect of Incline" },
     ];
 
-    const [inc, setInc] = useState<InclineLevel>("none");
-    const [blockArea, setBlockArea] = useState(false);
+    // Turning drawing off discards an unfinished polygon but keeps the areas
+    // that have already been closed.
+    function handleDrawModeChange(enabled: boolean) {
+        setBlockArea(enabled);
+        if (!enabled) {
+            setDraftArea([]);
+        }
+    }
 
-    const [algo, setAlgo] = useState<AlgorithmName>("astar");
+    // Close the current draft if it has enough points to form a polygon.
+    function finishDraftArea() {
+        if (draftArea.length < 3) {
+            return;
+        }
+        setAvoidAreas((prev) => [...prev, draftArea]);
+        setDraftArea([]);
+        resetRoute();
+    }
+
+    function undoDraftPoint() {
+        setDraftArea((prev) => prev.slice(0, -1));
+    }
+
+    function clearAvoidAreas() {
+        setAvoidAreas([]);
+        setDraftArea([]);
+        resetRoute();
+    }
+
     async function handleSubmit() {
         if (!startPosition || !endPosition) {
             setErrorMessage(
@@ -232,10 +283,13 @@ export function MapPage() {
             return;
         }
 
-        //submit choice to backend
-        console.log("Submitted Algorithm: " + algo);
-        console.log("Submitted Incline: " + inc);
-        console.log("Submitted Block Area: " + blockArea);
+        // Don't silently ignore an unfinished polygon.
+        if (draftArea.length > 0) {
+            setErrorMessage(
+                "Finish the blocked area (or undo its points) before calculating a route.",
+            );
+            return;
+        }
 
         setIsLoading(true);
         setErrorMessage(null);
@@ -249,6 +303,9 @@ export function MapPage() {
                 end: [endPosition.lat, endPosition.lng],
                 algorithm: algo,
                 incline: inc,
+                // Omit the field entirely when nothing is blocked out so the
+                // request stays identical to the simple case.
+                ...(avoidAreas.length > 0 ? { avoid_areas: avoidAreas } : {}),
             });
 
             setRouteData(data);
@@ -262,6 +319,13 @@ export function MapPage() {
             setIsLoading(false);
         }
     }
+
+    // A draft needs a closing segment back to its first point to render as a
+    // filled polygon (at least three points are required).
+    const draftClosed: LatLngTuple[] | null =
+        draftArea.length >= 3 && draftArea[0]
+            ? [...draftArea, draftArea[0]]
+            : null;
 
     return (
         <div className="space-y-5">
@@ -336,7 +400,9 @@ export function MapPage() {
                         <input
                             type="checkbox"
                             checked={blockArea}
-                            onChange={(e) => setBlockArea(e.target.checked)}
+                            onChange={(e) =>
+                                handleDrawModeChange(e.target.checked)
+                            }
                             className="h-5 w-5 cursor-pointer accent-green-400"
                         />
                         Block out area
@@ -344,7 +410,9 @@ export function MapPage() {
                 </ExpandBox>
 
                 <p className="mt-2 text-muted">
-                    Click once for Start, then click again for Destination
+                    {blockArea
+                        ? "Click the map to add points, then click the first point (or Finish area) to close the polygon."
+                        : "Click once for Start, then click again for Destination"}
                 </p>
             </section>
 
@@ -362,7 +430,7 @@ export function MapPage() {
                         minZoom={2}
                         scrollWheelZoom
                         preferCanvas
-                        className="h-full w-full"
+                        className={`h-full w-full ${blockArea ? "cursor-crosshair!" : ""}`}
                     >
                         {/* Fetches and displays map tiles */}
                         <TileLayer
@@ -371,6 +439,21 @@ export function MapPage() {
                             }
                             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                         />
+
+                        {/* Areas excluded from the graph by the backend */}
+                        {avoidAreas.map((area, index) => (
+                            <Polygon
+                                key={`blocked-area-${index}`}
+                                positions={area}
+                                pathOptions={{
+                                    color: "#dc2626",
+                                    weight: 2,
+                                    fillColor: "#ef4444",
+                                    fillOpacity: 0.25,
+                                }}
+                                interactive={false}
+                            />
+                        ))}
 
                         {routeData && (
                             <GraphOverlay
@@ -381,6 +464,51 @@ export function MapPage() {
                                 routeProgress={routeProgress}
                             />
                         )}
+
+                        {/* Outline and vertices of the polygon being drawn */}
+                        {draftClosed ? (
+                            <Polygon
+                                positions={draftClosed}
+                                pathOptions={{
+                                    color: "#f97316",
+                                    weight: 3,
+                                    dashArray: "6 6",
+                                    fillColor: "#fb923c",
+                                    fillOpacity: 0.2,
+                                }}
+                                interactive={false}
+                            />
+                        ) : draftArea.length === 2 ? (
+                            <Polyline
+                                positions={draftArea}
+                                pathOptions={{
+                                    color: "#f97316",
+                                    weight: 3,
+                                    dashArray: "6 6",
+                                }}
+                                interactive={false}
+                            />
+                        ) : null}
+
+                        {draftArea.map((point, index) => (
+                            <CircleMarker
+                                key={`draft-point-${index}`}
+                                center={point}
+                                radius={index === 0 ? 7 : 5}
+                                pathOptions={{
+                                    color: "#ffffff",
+                                    weight: 2,
+                                    fillColor: "#f97316",
+                                    fillOpacity: 1,
+                                }}
+                                bubblingMouseEvents={false}
+                                eventHandlers={
+                                    index === 0 && draftArea.length >= 3
+                                        ? { click: finishDraftArea }
+                                        : undefined
+                                }
+                            />
+                        ))}
 
                         {/* Handles clicking the map */}
                         <MapClickHandler onSelect={handleMapClick} />
@@ -412,6 +540,58 @@ export function MapPage() {
                         )}
                     </MapContainer>
                 </div>
+
+                {/* Drawing controls for blocked-out areas */}
+                {(blockArea || avoidAreas.length > 0) && (
+                    <div
+                        className="flex flex-col gap-3 border-t border-border
+                                   bg-red-500/5 p-4 sm:flex-row sm:items-center
+                                   sm:justify-between"
+                    >
+                        <div>
+                            <p className="text-sm font-semibold">
+                                {draftArea.length > 0
+                                    ? `Drawing blocked area · ${draftArea.length} point${draftArea.length === 1 ? "" : "s"}${avoidAreas.length > 0 ? ` · ${avoidAreas.length} closed` : ""}`
+                                    : blockArea
+                                      ? `Drawing blocked area${avoidAreas.length > 0 ? ` · ${avoidAreas.length} closed` : " · click the map to start"}`
+                                      : `Blocked areas: ${avoidAreas.length}`}
+                            </p>
+                            <p className="mt-1 text-xs text-muted">
+                                {blockArea
+                                    ? "Add at least 3 points, then click the first point or Finish area. Untick Block out area to select a route."
+                                    : "These areas are excluded from the next route calculation."}
+                            </p>
+                        </div>
+
+                        <div className="flex flex-wrap gap-2">
+                            <Button
+                                size="sm"
+                                onClick={finishDraftArea}
+                                disabled={draftArea.length < 3}
+                            >
+                                Finish area
+                            </Button>
+                            <Button
+                                size="sm"
+                                onClick={undoDraftPoint}
+                                disabled={draftArea.length === 0}
+                            >
+                                Undo point
+                            </Button>
+                            <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={clearAvoidAreas}
+                                disabled={
+                                    avoidAreas.length === 0 &&
+                                    draftArea.length === 0
+                                }
+                            >
+                                Clear areas
+                            </Button>
+                        </div>
+                    </div>
+                )}
 
                 <div
                     className="flex flex-col gap-3 border-t border-border p-4
@@ -453,11 +633,7 @@ export function MapPage() {
                             onClick={() => {
                                 setStartPosition(null);
                                 setEndPosition(null);
-                                setRouteData(null);
-                                setErrorMessage(null);
-                                setIsPlaying(false);
-                                setProgress(0);
-                                setRouteProgress(0);
+                                resetRoute();
                             }}
                         >
                             Clear Selection
@@ -467,22 +643,10 @@ export function MapPage() {
                     <Button
                         variant="primary"
                         disabled={isLoading}
-                        onClick={() =>
-                            void handleSubmit()
-                        } /*onclick send choice to backend */
+                        onClick={() => void handleSubmit()}
                     >
                         Calculate route
                     </Button>
-                </div>
-
-                <div>
-                    {blockArea ? (
-                        <p className="mt-1 font-mono text-sm text-muted">
-                            Block area
-                        </p>
-                    ) : (
-                        <p className="mt-1 text-sm text-muted"></p>
-                    )}
                 </div>
             </section>
 
