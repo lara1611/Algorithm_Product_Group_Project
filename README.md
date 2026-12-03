@@ -138,66 +138,30 @@ project/
 |-- backend/
 |  |-- app/
 |  |  |-- algorithms/
-|  |  |  |-- astar.py
-|  |  |  |-- bi_directional.py
-|  |  |  |-- dijkstra.py
-|  |  |  |-- grapg.py
-|  |  |  |-- incline.py
-|  |  |  |-- registry.py
-|  |  |  |-- weighted_astar.py
 |  |  |-- api/
-|  |  |  |-- routes.py
 |  |  |-- schemas/
-|  |  |  |-- node.py
-|  |  |  |-- route.py
 |  |  |-- services/
-|  |  |  |-- main.py
 |  |-- benchmarks/
+|  |  |-- results/
 |  |-- tests/
 | -- frontend/
 |  |  |-- node_modules/
 |  |  |-- src/
 |  |  |  |-- components/
 |  |  |  |  |-- graph/
-|  |  |  |  |  |-- GraphOverlay.tsx
-|  |  |  |  |  |-- GraphTypes.ts
-|  |  |  |  |  |-- MockGraph.ts
 |  |  |  |  |-- layout/
-|  |  |  |  |  |-- AppLayout.tsx
-|  |  |  |  |  |-- Header.tsx
-|  |  |  |  |  |-- GraphOverlay.tsx
-|  |  |  |  |  |-- Sidebar.tsx
 |  |  |  |  |-- map/
-|  |  |  |  |  |-- BlockedAreaControls.tsx
-|  |  |  |  |  |-- MapClickHandler.tsx
-|  |  |  |  |  |-- MapSettings.tsx
-|  |  |  |  |  |-- RouteMap.tsx
-|  |  |  |  |  |-- types.ts
 |  |  |  |  |-- ui/
-|  |  |  |  |  |-- Button.tsx
-|  |  |  |  |  |-- ErrorPopup.tsx
-|  |  |  |  |  |-- ExpandBox.tsx
 |  |  |  |-- contexts/
-|  |  |  |  |-- theme-context.ts
-|  |  |  |  |-- ThemeContext.tsx
-|  |  |  |  |-- useTheme.ts
 |  |  |  |-- hooks/
-|  |  |  |  |-- useBlockedAreas.ts
-|  |  |  |  |-- useSearchAnimation.ts
 |  |  |  |-- pages/
 |  |  |  |  |-- images/
-|  |  |  |  |-- AlgorithmsPage.tsx
-|  |  |  |  |-- HomePage.tsx
-|  |  |  |  |-- MapPage.tsx
-|  |  |  |  |-- NotFoundPage.tsx
-|  |  |  |  |-- Resources.tsx
 |  |  |  |-- services/
-|  |  |  |  |-- api.ts
 |  |  |  |-- test/
-|  |  |  |  |-- setup.ts
 |  |  |  |-- App.tsx
 |  |  |  |-- index.css
 |  |  |  |-- main.tsx
+|-- docs/
 
 ## Frontend
 This folder contains files formulating the user interface of the project, allowing the user interact and use the application. Additionally containing files linking the front and backends together. All following files are contained within frontend/src.
@@ -227,9 +191,40 @@ Formats the Header component, of which is displayed at the top of every page, di
 frontend/src/components/layout
 This formalises the sidebar component displayed on the page, allowing for page navigation - displaying home, map, algorithms and recources entries. Each entry comprising of a path, label and Lucide icon, alongside an end flag.
 
+- BlockedAreaControls.tsx
+frontend/src/components/map
+This file formalises the panel displayed under the map, whilst the user has drawn or is in the process of drawing areas to avoid. This maps the avoid_areas polygons to the backend. Utilising the Props:`drawing`: Dictates whether drawing mode is on, `areas`: The finished polygons as a list of `[lat, lng]`' coordinate points, `draft`: Points of currently polygone being drawn, `onFinish`, `onUndo`, `onClear`: callbacks supplied by parent.
+
+- MapClickHandler.tsx
+frontend/src/components/map
+This file utilises react-leaflet `useMapEvents` hook to listen for clicks on the map. Upon each click it takes the coordinates from the Leaflet event and passes them onto the onSelect callback.
+
+- MapSettings.tsx
+frontend/src/components/map
+This file structures the settings panel displayed within the Map page, as a collapsable component. Displayed as a two column grid wrapping contents within an `ExpandBox` providing algorithm and incline drop down options.
+
+
+- RouteMap.tsx
+frontend/src/components/map
+This file provides the Leaflet map, containing the drawing animation, start and end markers, blocked areas and polygon currently drawn. `DraftArea` displaying the polygon currently being drawn, and `RouteMap` rendering a `MapContainer` containing data refering to the visualisation of these features.
+
+- types.ts
+frontend/src/components/map
+This file's used to define a single type denoted as `MapPosition` refering to a point that has been clicked on the map stored as `{ lat, lng }` coordinates.
+
+
 - Button.tsx
 frontend/src/components/ui
 This file contains a resuable `button` component, wrapping the naive <button> and allowing for consistant styling. Aditionally containing a `variant` and `size`, with these mapped to Tailwind classes. Defualting to a medium secondary button, stopping accidiental forms from being submitted.
+
+- ErrorPopup.tsx
+frontend/src/components/ui
+This file forms a dismissable error popup notification, appearing when an issue arises on the page.
+
+- ExpandBox.tsx
+frontend/src/components/ui
+This file structures a shared collapsible panel utilised by the algorithms and map settings.
+
 
 - theme-context.ts
 frontend/src/contexts
@@ -243,10 +238,17 @@ This file is the `ThemeProvider` component, setting the theme state and passing 
 frontend/src/contexts
 This file provides components access to the theme. Working by reading `ThemeContext` with `useContext`. Thowing an error if the component isnt inside a `ThemeProvider`, allowing for components to use the result without checking for `undefined`.
 
+- useBlockedAreas.ts
+frontend/src/hooks
+This file structures a hook that owns all the state for drawing blocked areas. `MapPage` calls this, then passes its values and functions into `RouteMap`, `BlockedAreaControls` and `MapSettings`.
+
+- useSearchAnimation.ts
+frontend/src/hooks
+This file structures the animation logic, controling how thr search and final route are displayed on the map page.
+
 - AlgorithmsPage.tsx
 frontend/src/pages
 This file provides the algorithms page, providing information explaining all four pathfinding algorithms. Using two helpers `Table` and `ExpandBox` respectivley rendering a <table> from an array of headers and a 2D array of rows; and providing an accordion section,  that can be toggled to display content.
-
 
 - HomePage.tsx
 frontend/src/pages
@@ -254,11 +256,11 @@ This file formalises the home page, displaying a header, intro, and two images i
 
 - MapPage.tsx
 frontend/src/pages
-This file provides the settup for the main map page. Using the helpers `MapCLickHandler`, `ExpandBox` and `AlgoChoice`; respectivley, used to listen for clicks on the Leaflet map and passing back the coordinates of each click, provide a collapsible settings panel, and an empty stub exported as the files default export. The `MapPage` state facilitates start and end positions, the routes responce (loading flag and error message), animation state (`progress` - number of exploration steps drawn, `routeProgress` - from 0 to 1, for sweeping in the final route), `isPlaying`, and `Settings` - the algorithm, incline level and block area checkbox.
+This file coordinates the main map page of the application, holding the states: start/end points, route result, loading/error states and chosen algorithm and incline. Using both `useBlockedAreas` and `useSearchAnimation` hooks, respectivley to draw areas to avoid and play the search animation.
 
 - NotFoundPage.tsx
 frontend/src/pages
-This page provides a 404 page not found error, displayed when the URL does not match a route.
+This file provides a 404 page not found error, displayed when the URL does not match a route.
 
 - Resources.tsx
 frontend/src/pages
@@ -267,6 +269,10 @@ This file contains the recources crediting any third-party libraries or bits of 
 - api.ts
 frontend/src/services
 This module helps provide communication between the projects front and back end.
+
+- setup.ts
+frontend/src/test
+This file structures the Vitest settup, funning before each test file.
 
 - App.tsx
 frontend/src
@@ -279,7 +285,6 @@ This file provides the apps entry point, importing the global style sheet (index
 
 ## Backend
 The backend directory contains the app directory, which houses the backend code.
-
 
 - astar.py
 backend/app/algorithms
@@ -327,16 +332,28 @@ backend/app/schemas
 This file contains Pydantic schemas needed for the routing API. Defining and validating the responce bodies used by `/route`, `/inclines` and `/compare` endpoint.
 
 - elevation.py
-backend/app/services
+backend/app/services/
 This file is a one-off script setup used to add an elevation to each node within the saved Exeter map, providing data for the incline settings.
 
 - map.py
-backend/app/services
+backend/app/services/
 This file contains the backends map service. Loading the map and preparing the graph that each route service requests.
 
 - osm.py
-backend/app/services
+backend/app/services/
 This file provides the OSM (Open Street Map) service, loading the map and converting it to `GeoJSON` for the `/api/geojson` endpoint.
+
+- benchmarks/
+backend/app/
+This folder is used to store previous test results, allowing for referencing and analysis of algorithms performance.
+
+- run_benchmarks.py
+backend/app/benchmarks
+This file provides the framework for comparison of all routing algorithms. This file builds a set of test routes, loaded from JSON files (`handpicked_routes.json`), optionally containing blocked out areas. With 90 default random routes chosen with a fixed seed, allowing for reproducability. With lengths varying between short (<1km), medium (1-3km), and long (>3km), with a pair only being kept if a route exists bwteen two points. Next every combination of route including incline level and algorithm is ran. Results recorded as: `routes.json`: Exact routes tested,`runs.csv`: One row per run, `summary.csv`: Averages per algorithm and incline level, `bands.csv`: The same averages split by route length, and `settings.json`: The seed, number of repeats, alongside Python verson and date.
+
+- test_api.py
+backend/app/tests
+This file is a pytest file for the backend API, utilising FastAPI's `TestClient`, sending requests to the application in memory without starting a server.
 
 - main.py
 backend/app
