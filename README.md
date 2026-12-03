@@ -470,9 +470,45 @@ This file is a pytest file for the backend API, utilising FastAPI's `TestClient`
 
 ## Test Cases and Results
 
-<!-- TODO: Add test cases and results (e.g. a table of start/end locations, expected vs. actual route lengths, run times). -->
+### Test cases
 
-_Test cases and results to be added._
+Every algorithm was run on the same **114 routes** across Exeter's walking network (14,421 nodes):
+
+- **24 hand-picked routes** chosen to cover typical and awkward journeys, e.g. crossing the river or going round the edge of the map (`backend/benchmarks/handpicked_routes.json`)
+- **90 random routes** (seed 42), spread evenly across short (< 1 km), medium (1–3 km) and long (> 3 km) straight-line distances
+
+Each route was run with all four algorithms at all four incline settings (none, low, medium, high), giving 1,824 searches. Runtimes are the median of 5 timed runs. Dijkstra is always optimal, so it is used as the reference: a route counts as **correct** if its cost matches Dijkstra's.
+
+To reproduce, run from `backend/`:
+
+```bash
+uv run python -m benchmarks.run_benchmarks --routes benchmarks/handpicked_routes.json
+```
+
+Results are saved to `backend/benchmarks/results/<date-time>/` (`runs.csv`, `summary.csv`, `bands.csv`, `routes.json`).
+
+### Results
+
+| No incline | Dijkstra | A* | Bidirectional A* | Weighted A* (w = 1.5) |
+|---|---|---|---|---|
+| Optimal routes | 100% | 100% | 100% | 17.5% |
+| Average / worst extra cost | 0% / 0% | 0% / 0% | 0% / 0% | +2.8% / +14.9% |
+| Median runtime | 8.4 ms | 3.7 ms | 3.6 ms | 0.8 ms |
+| Nodes visited vs Dijkstra | 100% | 27% | 25% | 11% |
+
+- **Correctness:** all algorithms found a route in every search. A* and bidirectional A* matched Dijkstra's cost every time, including with incline weighting on.
+- **Search effort:** the straight-line heuristic lets A* skip about three-quarters of the nodes Dijkstra visits (Figure 1). Each node costs more because of the haversine calculation, so A* is typically only about 1.6× faster.
+- **Bidirectional A*** visits the fewest nodes of the optimal algorithms, but its two queues add overhead, so it is only faster than A* on long routes.
+- **Incline:** higher incline settings make the A* variants explore more (A* rises from 27% to 40% of Dijkstra's nodes), because the straight-line estimate ignores climbing (Figure 2). Routes stay optimal.
+- **Weighted A*** is fastest at every distance, but its routes are on average 2.8% longer and at most 14.9% longer, well within its 1.5× bound (Figure 3).
+
+![Figure 1: nodes visited against route length](docs/results/1_nodes_vs_distance.svg)
+
+![Figure 2: effect of incline on nodes visited](docs/results/2_incline_effect.svg)
+
+![Figure 3: weighted A* extra route cost by distance band](docs/results/3_weighted_astar_cost.svg)
+
+Timings were measured in Python 3.12 on a single laptop, so the ratios between algorithms are more meaningful than the absolute times.
 
 ---
 
