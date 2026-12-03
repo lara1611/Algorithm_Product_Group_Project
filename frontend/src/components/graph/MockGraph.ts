@@ -10,6 +10,11 @@ export const MOCK_ROUTE_RESPONSE: RouteResponse = {
     algorithm: "astar",
     found: true,
     distance_m: 1240.0,
+    cost: 1240.0,
+    incline: "none",
+    incline_applied: false,
+    elevation_gain_m: null,
+    elevation_loss_m: null,
     route: [
         [-3.5372, 50.7324], // Perry Rd / Streatham Dr junction
         [-3.5377, 50.7336], // Streatham Drive
@@ -30,6 +35,7 @@ export const MOCK_ROUTE_RESPONSE: RouteResponse = {
     stats: {
         visited: 21,
         runtime_ms: 0.42,
+        blocked_edges: 0,
     },
     nodes: {
         // Main path nodes (Streatham Dr -> Stocker Rd -> Queen's Dr -> North Park Rd)

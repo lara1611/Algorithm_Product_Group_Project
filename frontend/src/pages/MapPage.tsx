@@ -22,6 +22,7 @@ import type {
     RouteResponse,
     InclineLevel,
 } from "../components/graph/GraphTypes";
+import { findRoute } from "../services/api";
 
 type MapPosition = {
     lat: number;
@@ -243,27 +244,13 @@ export function MapPage() {
         setRouteProgress(0);
 
         try {
-            const res = await fetch("http://localhost:8000/api/route", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    start: [startPosition.lat, startPosition.lng],
-                    end: [endPosition.lat, endPosition.lng],
-                    algorithm: algo,
-                    incline: inc,
-                }),
+            const data = await findRoute({
+                start: [startPosition.lat, startPosition.lng],
+                end: [endPosition.lat, endPosition.lng],
+                algorithm: algo,
+                incline: inc,
             });
 
-            if (!res.ok) {
-                const errData = (await res.json().catch(() => null)) as {
-                    detail?: string;
-                } | null;
-                throw new Error(
-                    errData?.detail ?? `Request failed (${res.status})`,
-                );
-            }
-
-            const data = (await res.json()) as RouteResponse;
             setRouteData(data);
             setIsPlaying(true);
         } catch (err) {

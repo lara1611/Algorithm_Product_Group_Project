@@ -353,7 +353,7 @@ describe("MapPage", () => {
             });
 
             const [url, options] = fetchSpy.mock.calls[0] ?? [];
-            expect(url).toBe("http://localhost:8000/api/route");
+            expect(url).toBe("/api/route");
             expect(options?.method).toBe("POST");
             expect(JSON.parse(options?.body as string)).toEqual({
                 start: [50.73568, -3.53432],
