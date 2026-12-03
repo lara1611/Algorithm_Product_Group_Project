@@ -1,6 +1,6 @@
 # Smart Route Planner
 
-> An interactive route mapping system powered by the A\* search algorithm.
+> An interactive route mapping system powered by the A\* search algorithm family, for urban explorers looking for safe journeys around Exeter, with capability to avoid specified areas.
 
 **Algorithm_Product_Group_Project**
 
