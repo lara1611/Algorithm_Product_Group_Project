@@ -532,12 +532,14 @@ _Limitations to be added._
 
 ## Contribution Division
 
-<!-- TODO: List team members and their contributions, e.g.:
-
 | Team Member | Contributions |
-|-------------|---------------|
-| Name        | ...           |
--->
+| ----------- | ------------- |
+| Alex        | Graph overlay and animation, frontend implementation of incline weighting           |
+| Thomas      | Repository scaffolding, UI setup, API middleware, map viewer           |
+| Lucas       | Frontend development, pseudocode, README, backend documentation           |
+| Alfie       | Bi-directional A* + Dijkstra algorithms, graph functionality on backend, benchmarking           |
+| Lara        | Presentation, A* + Weighted A* algorithm implementation           |
+| Eleanor     | README, frontend documentation, pseudocode          |
 
 _Contribution division to be added._
 
