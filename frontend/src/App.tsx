@@ -5,10 +5,11 @@
  * Root application component and route definitions.
  */
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 
 import { AppLayout } from "./components/layout/AppLayout";
+import { ErrorPopup } from "./components/ui/ErrorPopup";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { HomePage } from "./pages/HomePage";
 import { MapPage } from "./pages/MapPage";
@@ -23,12 +24,18 @@ import { AlgorithmsPage } from "./pages/AlgorithmsPage";
  * @returns {JSX.Element} The fully composed interface.
  */
 export function App() {
+    const [healthError, setHealthError] = useState<string | null>(null);
+
     useEffect(() => {
         // Log backend availability
         checkBackend()
             .then((health) => console.log("Backend health:", health))
             .catch((error: unknown) =>
-                console.error("Backend health check failed:", error),
+                setHealthError(
+                    error instanceof Error
+                        ? error.message
+                        : "Backend unavailable: could not reach the API",
+                ),
             );
     }, []);
 
@@ -45,6 +52,12 @@ export function App() {
                     </Route>
                 </Routes>
             </BrowserRouter>
+
+            {/* Popup shown when the backend health check fails */}
+            <ErrorPopup
+                message={healthError}
+                onClose={() => setHealthError(null)}
+            />
         </ThemeProvider>
     );
 }

@@ -84,6 +84,19 @@ describe("App routing", () => {
         expect(vi.mocked(checkBackend)).toHaveBeenCalledTimes(1);
     });
 
+    it("shows a popup when the backend health check fails", async () => {
+        vi.mocked(checkBackend).mockRejectedValueOnce(
+            new Error("Backend unavailable: could not reach the API"),
+        );
+
+        renderAtPath("/");
+
+        expect(
+            await screen.findByText(/Backend unavailable/),
+        ).toBeInTheDocument();
+        expect(screen.getByRole("alert")).toBeInTheDocument();
+    });
+
     // HomePage
     it("renders the home page at /", () => {
         renderAtPath("/");
