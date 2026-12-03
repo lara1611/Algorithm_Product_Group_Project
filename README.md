@@ -21,6 +21,7 @@
   - [How It Works](#how-it-works)
   - [Pseudocode](#pseudocode)
   - [Complexity](#complexity)
+- [File structure] (#File Structure)
 - [Frontend](#Frontend)
 - [Backend] (#Backend)
 - [Test Cases and Results](#test-cases-and-results)
@@ -131,6 +132,72 @@ Return FALSE (no path exists)
 - In practice a good heuristic means far fewer nodes are explored than this bound suggests.
 
 ---
+
+## File Structure
+project/
+|-- backend/
+|  |-- app/
+|  |  |-- algorithms/
+|  |  |  |-- astar.py
+|  |  |  |-- bi_directional.py
+|  |  |  |-- dijkstra.py
+|  |  |  |-- grapg.py
+|  |  |  |-- incline.py
+|  |  |  |-- registry.py
+|  |  |  |-- weighted_astar.py
+|  |  |-- api/
+|  |  |  |-- routes.py
+|  |  |-- schemas/
+|  |  |  |-- node.py
+|  |  |  |-- route.py
+|  |  |-- services/
+|  |  |  |-- main.py
+|  |-- benchmarks/
+|  |-- tests/
+| -- frontend/
+|  |  |-- node_modules/
+|  |  |-- src/
+|  |  |  |-- components/
+|  |  |  |  |-- graph/
+|  |  |  |  |  |-- GraphOverlay.tsx
+|  |  |  |  |  |-- GraphTypes.ts
+|  |  |  |  |  |-- MockGraph.ts
+|  |  |  |  |-- layout/
+|  |  |  |  |  |-- AppLayout.tsx
+|  |  |  |  |  |-- Header.tsx
+|  |  |  |  |  |-- GraphOverlay.tsx
+|  |  |  |  |  |-- Sidebar.tsx
+|  |  |  |  |-- map/
+|  |  |  |  |  |-- BlockedAreaControls.tsx
+|  |  |  |  |  |-- MapClickHandler.tsx
+|  |  |  |  |  |-- MapSettings.tsx
+|  |  |  |  |  |-- RouteMap.tsx
+|  |  |  |  |  |-- types.ts
+|  |  |  |  |-- ui/
+|  |  |  |  |  |-- Button.tsx
+|  |  |  |  |  |-- ErrorPopup.tsx
+|  |  |  |  |  |-- ExpandBox.tsx
+|  |  |  |-- contexts/
+|  |  |  |  |-- theme-context.ts
+|  |  |  |  |-- ThemeContext.tsx
+|  |  |  |  |-- useTheme.ts
+|  |  |  |-- hooks/
+|  |  |  |  |-- useBlockedAreas.ts
+|  |  |  |  |-- useSearchAnimation.ts
+|  |  |  |-- pages/
+|  |  |  |  |-- images/
+|  |  |  |  |-- AlgorithmsPage.tsx
+|  |  |  |  |-- HomePage.tsx
+|  |  |  |  |-- MapPage.tsx
+|  |  |  |  |-- NotFoundPage.tsx
+|  |  |  |  |-- Resources.tsx
+|  |  |  |-- services/
+|  |  |  |  |-- api.ts
+|  |  |  |-- test/
+|  |  |  |  |-- setup.ts
+|  |  |  |-- App.tsx
+|  |  |  |-- index.css
+|  |  |  |-- main.tsx
 
 ## Frontend
 This folder contains files formulating the user interface of the project, allowing the user interact and use the application. Additionally containing files linking the front and backends together. All following files are contained within frontend/src.
