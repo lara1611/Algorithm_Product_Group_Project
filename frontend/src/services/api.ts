@@ -3,6 +3,13 @@
  * @author Thomas Noakes
  */
 
+import type {
+    AlgorithmName,
+    InclineLevel,
+    LatLngTuple,
+    RouteResponse,
+} from "../components/graph/GraphTypes";
+
 // All backend endpoints are served beneath this prefix
 const API_BASE = "/api";
 
@@ -29,7 +36,18 @@ export async function apiFetch<T>(
     });
 
     if (!response.ok) {
-        throw new Error(`API Error: ${response.status} ${response.text}`);
+        let detail = `API Error: ${response.status}`;
+
+        try {
+            const body = (await response.json()) as { detail?: unknown };
+            if (typeof body.detail === "string") {
+                detail = body.detail;
+            }
+        } catch {
+            // The response was not JSON, so keep the status-based message.
+        }
+
+        throw new Error(detail);
     }
 
     return response.json() as Promise<T>;
@@ -55,4 +73,38 @@ export interface HealthResponse {
  */
 export async function checkBackend(): Promise<HealthResponse> {
     return apiFetch<HealthResponse>("/health");
+}
+
+/**
+ * Body sent to the backend when requesting a route.
+ *
+ * @property {LatLngTuple} start - Start point as `[lat, lng]`.
+ * @property {LatLngTuple} end - Destination as `[lat, lng]`.
+ * @property {AlgorithmName} algorithm - Algorithm to run.
+ * @property {InclineLevel} incline - How strongly hills should be avoided.
+ * @property {LatLngTuple[][]} [avoid_areas] - Polygons the route must avoid.
+ */
+export interface RouteRequest {
+    start: LatLngTuple;
+    end: LatLngTuple;
+    algorithm: AlgorithmName;
+    incline: InclineLevel;
+    avoid_areas?: LatLngTuple[][];
+}
+
+/**
+ * Finds a route between two map points using the selected algorithm.
+ *
+ * @param {RouteRequest} request - The points and routing options.
+ *
+ * @returns {Promise<RouteResponse>} The route, search statistics and animation
+ *  data.
+ *
+ * @throws {Error} If the backend responds with an error.
+ */
+export async function findRoute(request: RouteRequest): Promise<RouteResponse> {
+    return apiFetch<RouteResponse>("/route", {
+        method: "POST",
+        body: JSON.stringify(request),
+    });
 }
