@@ -1,23 +1,23 @@
 /**
- * HomePage.tsx
+ * AlgorithmsPage.tsx
  * @author Lucas Cunningham
  */
 
 /**
- * HomePage
+ * AlgorithmsPage
  *
  * Introduces the application and explains the algorithms.
  *
- * @returns {JSX.Element} The home page's welcome section.
+ * @returns {JSX.Element} The algorithms page.
  */
 
-import { Button } from "../components/ui/Button";
-import { ChevronDown } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
+
+import { ExpandBox } from "../components/ui/ExpandBox";
 
 type TableProps = {
     headers: string[];
-    rows: React.ReactNode[][];
+    rows: ReactNode[][];
 };
 
 const Table = ({ headers, rows }: TableProps) => (
@@ -41,36 +41,7 @@ const Table = ({ headers, rows }: TableProps) => (
     </table>
 );
 
-function ExpandBox({
-    title,
-    children,
-}: {
-    title: string;
-    children: ReactNode;
-}) {
-    const [open, setOpen] = useState(false);
-
-    return (
-        <div className="rounded-xl border border-white/20 bg-white/5">
-            <Button
-                variant="ghost"
-                onClick={() => setOpen(!open)}
-                aria-expanded={open}
-                className="h-auto! w-full justify-between px-6 py-5 text-left text-2xl! font-bold!"
-            >
-                <ChevronDown
-                    className={`size-6! transition-transform duration-300 ${open ? "rotate-180" : ""}`}
-                />
-                {title}
-            </Button>
-
-            {open && <div className="px-6 pb-5">{children}</div>}
-        </div>
-    );
-}
-
 export function AlgorithmsPage() {
-    //const [open, setOpen] = useState(false);
     return (
         <div className="space-y-8">
             {/* Welcome section */}

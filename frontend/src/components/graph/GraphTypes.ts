@@ -22,6 +22,7 @@ export type VisitEvent = [string, string | null, SearchDirection];
 export type RouteStats = {
     visited: number;
     runtime_ms: number;
+    blocked_edges: number;
 };
 
 // Matches RouteResponse in backend/app/schemas/route.py.
@@ -29,6 +30,11 @@ export type RouteResponse = {
     algorithm: string;
     found: boolean;
     distance_m: number | null;
+    cost: number | null;
+    incline: InclineLevel;
+    incline_applied: boolean;
+    elevation_gain_m: number | null;
+    elevation_loss_m: number | null;
     route: LatLngTuple[];
     stats: RouteStats;
     nodes: Record<string, LatLngTuple>;

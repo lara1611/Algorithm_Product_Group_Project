@@ -23,8 +23,9 @@ set lists
 set dotenv-load
 
 # Tooling availability
-has_uv := if which("uv") != "" { "true" } else { "false" }
-has_pnpm := if which("pnpm") != "" { "true" } else { "false" }
+# `which()` returns a list when `set lists` is enabled, so compare with `[]`.
+has_uv := if which("uv") != [] { "true" } else { "false" }
+has_pnpm := if which("pnpm") != [] { "true" } else { "false" }
 system_python := if os_family() == "windows" { "python" } else { "python3" }
 
 # Python virtual environment
@@ -62,7 +63,8 @@ install-backend:
         "uv sync"
     } else {
         system_python + " -m venv " + venv + " && " +
-        system_python + " -m pip install -e \".[dev]\""
+        venv_python + " -m pip install --upgrade pip && " +
+        venv_python + " -m pip install -e . --group dev"
     }
     }}
 
@@ -89,7 +91,7 @@ dev-backend:
 [group("run")]
 [working-directory: "frontend"]
 dev-frontend:
-    {{js}} dev -- --host
+    {{js}} run dev -- --host
 
 # --- Test ---
 
@@ -201,7 +203,7 @@ clean-all: clean clean-deps
 [working-directory: "backend"]
 clean-backend:
     rm -rf dist build .pytest_cache .mypy_cache .ruff_cache .coverage *.egg-info
-    find . -name .venv prune -o -name __pycache__ -type d -prune -exec rm -rf {} +
+    find . -path ./.venv -prune -o -type d -name __pycache__ -prune -exec rm -rf {} +
 
 [group("clean")]
 [windows]
