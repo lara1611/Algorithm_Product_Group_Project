@@ -68,6 +68,13 @@ vi.mock("react-leaflet", () => ({
 
     Polyline: () => <div data-testid="graph-polyline" />,
 
+    Polygon: ({ positions }: { positions?: unknown }) => (
+        <div
+            data-testid="blocked-polygon"
+            data-positions={JSON.stringify(positions)}
+        />
+    ),
+
     CircleMarker: ({
         center,
         radius,
@@ -366,6 +373,187 @@ describe("MapPage", () => {
             expect(
                 await screen.findByText(/Distance: 120\.5 m/),
             ).toBeInTheDocument();
+        });
+    });
+
+    describe("blocked areas", () => {
+        afterEach(() => {
+            vi.restoreAllMocks();
+        });
+
+        /**
+         * Open the settings panel and switch drawing mode on/off.
+         *
+         * @param enabled - Whether blocked-area drawing should be active.
+         */
+        function setDrawingMode(enabled: boolean) {
+            const checkbox = screen.getByLabelText(/block out area/i);
+            if ((checkbox as HTMLInputElement).checked !== enabled) {
+                fireEvent.click(checkbox);
+            }
+        }
+
+        // Drawing mode swaps the click instructions
+        it("explains how to draw a polygon when drawing is enabled", () => {
+            renderMapPage();
+
+            fireEvent.click(screen.getByRole("button", { name: /settings/i }));
+            setDrawingMode(true);
+
+            expect(
+                screen.getByText(/Click the map to add points/),
+            ).toBeInTheDocument();
+            expect(
+                screen.getByText(/Drawing blocked area/),
+            ).toBeInTheDocument();
+        });
+
+        // Three or more points form a closed polygon
+        it("closes three drawn points into a blocked polygon", () => {
+            renderMapPage();
+
+            fireEvent.click(screen.getByRole("button", { name: /settings/i }));
+            setDrawingMode(true);
+
+            clickMap(50.735, -3.535);
+            clickMap(50.736, -3.534);
+            clickMap(50.735, -3.533);
+
+            // The in-progress polygon is drawn back to its first point
+            expect(screen.getByTestId("blocked-polygon")).toHaveAttribute(
+                "data-positions",
+                JSON.stringify([
+                    [50.735, -3.535],
+                    [50.736, -3.534],
+                    [50.735, -3.533],
+                    [50.735, -3.535],
+                ]),
+            );
+
+            fireEvent.click(
+                screen.getByRole("button", { name: "Finish area" }),
+            );
+
+            // The completed polygon stays after the draft is closed
+            expect(screen.getByText(/1 closed/)).toBeInTheDocument();
+            expect(screen.getByTestId("blocked-polygon")).toHaveAttribute(
+                "data-positions",
+                JSON.stringify([
+                    [50.735, -3.535],
+                    [50.736, -3.534],
+                    [50.735, -3.533],
+                ]),
+            );
+        });
+
+        // The stored polygons can be removed again
+        it("clears blocked areas when asked", () => {
+            renderMapPage();
+
+            fireEvent.click(screen.getByRole("button", { name: /settings/i }));
+            setDrawingMode(true);
+
+            clickMap(50.735, -3.535);
+            clickMap(50.736, -3.534);
+            clickMap(50.735, -3.533);
+            fireEvent.click(
+                screen.getByRole("button", { name: "Finish area" }),
+            );
+            setDrawingMode(false);
+
+            expect(screen.getByText("Blocked areas: 1")).toBeInTheDocument();
+
+            fireEvent.click(
+                screen.getByRole("button", { name: "Clear areas" }),
+            );
+
+            expect(
+                screen.queryByTestId("blocked-polygon"),
+            ).not.toBeInTheDocument();
+            expect(
+                screen.queryByRole("button", { name: "Clear areas" }),
+            ).not.toBeInTheDocument();
+        });
+
+        // An unfinished draft must not be silently ignored
+        it("asks the user to finish the draft before calculating a route", () => {
+            const fetchSpy = vi.spyOn(globalThis, "fetch");
+            renderMapPage();
+
+            fireEvent.click(screen.getByRole("button", { name: /settings/i }));
+
+            // Pick the route endpoints before starting to draw
+            clickMap(50.733, -3.536);
+            clickMap(50.737, -3.53);
+
+            setDrawingMode(true);
+            clickMap(50.735, -3.535);
+            clickMap(50.736, -3.534);
+            clickMap(50.735, -3.533);
+
+            fireEvent.click(
+                screen.getByRole("button", { name: /calculate route/i }),
+            );
+
+            expect(
+                screen.getByText(/Finish the blocked area/),
+            ).toBeInTheDocument();
+            expect(fetchSpy).not.toHaveBeenCalled();
+        });
+
+        // Completed polygons are sent to the backend with the route request
+        it("sends blocked areas in the /api/route fetch payload", async () => {
+            const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue({
+                ok: true,
+                json: async () => ({
+                    algorithm: "astar",
+                    found: true,
+                    nodes: {},
+                    events: [],
+                    route: [],
+                    distance_m: 80,
+                    stats: { visited: 4, runtime_ms: 0.5 },
+                }),
+            } as Response);
+
+            renderMapPage();
+
+            fireEvent.click(screen.getByRole("button", { name: /settings/i }));
+            setDrawingMode(true);
+
+            clickMap(50.735, -3.535);
+            clickMap(50.736, -3.534);
+            clickMap(50.735, -3.533);
+            fireEvent.click(
+                screen.getByRole("button", { name: "Finish area" }),
+            );
+            setDrawingMode(false);
+
+            clickMap(50.733, -3.536);
+            clickMap(50.737, -3.53);
+            fireEvent.click(
+                screen.getByRole("button", { name: /calculate route/i }),
+            );
+
+            await waitFor(() => {
+                expect(fetchSpy).toHaveBeenCalledTimes(1);
+            });
+
+            const [url, options] = fetchSpy.mock.calls[0] ?? [];
+            expect(url).toBe("/api/route");
+            expect(JSON.parse(options?.body as string)).toEqual({
+                start: [50.733, -3.536],
+                end: [50.737, -3.53],
+                algorithm: "astar",
+                incline: "none",
+                avoid_areas: [
+                    [
+                        [50.735, -3.535],
+                        [50.736, -3.534],
+                        [50.735, -3.533],
+                    ],
+                ],
+            });
         });
     });
 });
