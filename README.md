@@ -21,6 +21,8 @@
   - [How It Works](#how-it-works)
   - [Pseudocode](#pseudocode)
   - [Complexity](#complexity)
+- [Frontend](#Frontend)
+- [Backend] (#Backend)
 - [Test Cases and Results](#test-cases-and-results)
 - [Third-Party Resources](#third-party-resources)
   - [Limitations](#limitations)
@@ -124,11 +126,155 @@ Return FALSE (no path exists)
 
 - **V** is the number of nodes (vertices). **E** is the number of edges.
 - The time bound assumes a binary-heap priority queue and is the worst case.
-  - In the worst case each node is removed from the queue once and each edge is checked once.
-  - Each queue operation costs $O(\log V)$.
+- In the worst case each node is removed from the queue once and each edge is checked once.
+- Each queue operation costs $O(\log V)$.
 - In practice a good heuristic means far fewer nodes are explored than this bound suggests.
 
 ---
+
+## Frontend
+This folder contains files formulating the user interface of the project, allowing the user interact and use the application. Additionally containing files linking the front and backends together. All following files are contained within frontend/src.
+
+- GraphOverlay.tsx
+frontend/src/components/graph
+This file draws the algorithms search path on the displayed map, showing the edges explored and final route. Using the inputs: `nodes`, `events`, `progress`, `route` and `routeProgress`. `interpolateChord` finds a point between two coordinates, alowing the route to render smoothly. The explored edges for each visable event draws a line between the parent and following node. The leading edge is partially drawn based on the fractional part of progress. Forward and backward search edges are respectivley displayed as blue and purple. A frontier marker displays a circle on most recent node, and the final route is visualised in yellow, turning `routeProgress` into a number of full segments plus a fraction of the next.
+
+- GraphTypes.ts
+frontend/src/components/graph
+This file holds the shared Type-Script types for the data passed between the front and back ends. Defining within `LatLangTuple`, a coordinate pair, `SEARCH_DIRECTION`/`SearchDirection` - constants for forward (0) and backwards (1) searches, matching graph.py as const alongside the derived type, resulting in `SearchDirection` being exactly 1 or 0. `VisitEvent` providing a single step of the search log. `RouteStats`: the number of nodes visited and runtime. `RouteResponse`: the full api route response. `AlgorithmName`: The four algorithm keys matching the backend registry. `InclineLevel` setting selected.
+
+- MockGraph.ts
+frontend/src/components/graph
+This file provides fake route data for A* search algorithm, shaped like a real `RouteResponce`, allowing the map overlay and animation to be built and tested without running the backend.
+
+
+- AppLayout.tsx
+frontend/src/components/layout
+This provides the core structure for each page, containing the sidebar, header, and page content within <main>.
+
+- Header.tsx
+frontend/src/components/layout
+Formats the Header component, of which is displayed at the top of every page, displaying the page title, retrieving the current URL path from `useLocation`; and a dark/light theme toggle, uilizing the current theme, and a `toggleTheme` function from `useTheme` context.
+
+- Sidebar.tsx
+frontend/src/components/layout
+This formalises the sidebar component displayed on the page, allowing for page navigation - displaying home, map, algorithms and recources entries. Each entry comprising of a path, label and Lucide icon, alongside an end flag.
+
+- Button.tsx
+frontend/src/components/ui
+This file contains a resuable `button` component, wrapping the naive <button> and allowing for consistant styling. Aditionally containing a `variant` and `size`, with these mapped to Tailwind classes. Defualting to a medium secondary button, stopping accidiental forms from being submitted.
+
+- theme-context.ts
+frontend/src/contexts
+This sets up the shared theme for the app, defining the Theme - (dark/light), `ThemeContextValue` - dentoting the shape components gain from the context (`Theme` and `toggleTheme()`), `ThemeContext` - React context default set to undefined.
+
+- ThemeContext.tsx
+frontend/src/contexts
+This file is the `ThemeProvider` component, setting the theme state and passing it to the rest of the app through `ThemeContext`. The `getInitialTheme()`, decides the starting theme. `ThemeProvider` stores the theme in `useState` and initalises it with `getInitialTheme`; passing the function lazily. Further `useEffect` runs when the theme changes changing the dark/light class in <html>, and sets CSS `color-scheme`, then saves this to `localStorage`.
+
+- useTheme.ts
+frontend/src/contexts
+This file provides components access to the theme. Working by reading `ThemeContext` with `useContext`. Thowing an error if the component isnt inside a `ThemeProvider`, allowing for components to use the result without checking for `undefined`.
+
+- AlgorithmsPage.tsx
+frontend/src/pages
+This file provides the algorithms page, providing information explaining all four pathfinding algorithms. Using two helpers `Table` and `ExpandBox` respectivley rendering a <table> from an array of headers and a 2D array of rows; and providing an accordion section,  that can be toggled to display content.
+
+
+- HomePage.tsx
+frontend/src/pages
+This file formalises the home page, displaying a header, intro, and two images implemented as buttons. The buttons upon click, call `useNavigate` to send the user to the selected page.
+
+- MapPage.tsx
+frontend/src/pages
+This file provides the settup for the main map page. Using the helpers `MapCLickHandler`, `ExpandBox` and `AlgoChoice`; respectivley, used to listen for clicks on the Leaflet map and passing back the coordinates of each click, provide a collapsible settings panel, and an empty stub exported as the files default export. The `MapPage` state facilitates start and end positions, the routes responce (loading flag and error message), animation state (`progress` - number of exploration steps drawn, `routeProgress` - from 0 to 1, for sweeping in the final route), `isPlaying`, and `Settings` - the algorithm, incline level and block area checkbox.
+
+- NotFoundPage.tsx
+frontend/src/pages
+This page provides a 404 page not found error, displayed when the URL does not match a route.
+
+- Resources.tsx
+frontend/src/pages
+This file contains the recources crediting any third-party libraries or bits of data used within the frontend.
+
+- api.ts
+frontend/src/services
+This module helps provide communication between the projects front and back end.
+
+- App.tsx
+frontend/src
+This file provides the root component, linking the themes, router and pages. Conducting a backend health check on first load, using `useEffect` to call `checkBackend()`, logging the result to the console or an error if the backend cannot be reached. Everything is wrapped in `ThemeProvider` so `useTheme`, works everywhere, and in `BrowserRouter` enabling URL-based routing. With each page nested within `AppLayout`, providing each page with a sidebar and header, rendered through the layouts <Outlet />.
+
+- main.tsx
+frontend/src
+This file provides the apps entry point, importing the global style sheet (index.css), inclduing Tailwind and theme variables. Finds the <div id="root"> in `index.html`, and creates a React root in that location and renders <App /> inside <StrictMode>
+
+
+## Backend
+The backend directory contains the app directory, which houses the backend code.
+
+
+- astar.py
+backend/app/algorithms
+This is the file containing the A* algorithm, a search algorithm that employs a heuristic to search for paths in the direction of the goal
+It takes an input in the form of a graph object, as well as source and goal nodes, and returns the length of the found route and a list of the nodes that make it up.
+
+
+- bi_directional.py
+backend/app/algorithms
+This file contains the bi-directional A* algorithm code. This algorithm starts two instances of the A* algorithm, one starting at the source node and one starting at the goal node
+The aim is for the two searches to meet in the middle, reducing the overall number of nodes expanded in the search
+It also takes a graph, source, and goal as an input and returns the length of the path found, as well as the nodes comprising it.
+
+- dijkstra.py
+backend/app/algorithms
+This is a file containing the code for Dijkstra’s algorithm
+This is similar to A*, however does not use a heuristic, and instead has a greedy approach of expanding the node with the lowest total cost from the source first. It has the same input and outputs as the other algorithms.
+
+- graph.py
+backend/app/algrithms
+This file handles the data from the OSMNX map in the frontend, converting the map data into a graph that the search algorithms can interact with
+
+- incline.py
+backend/app/algrithms
+This file adds hills to route costs, allowing the algrithms pasths to be adjusted by user preference, depending on the users incline setting.
+
+- resgistry.py
+backend/app/algorithms
+This file provides the mapping between each algoriothms name as used by the API and the bemchmarks, to the function that runs it. Importing the four search functions and defining an Algorithm type alias.
+
+- wieghted_astar.py
+backend/app/algorithms
+This file allows for an implementation of the A* algorithm with a weight that influences heuristic estimates to reduce the number of nodes expanded.
+
+- routes.py
+backend/app/api
+This file provides the backends API router (FastAPI) defining each api endpoint (GET:/health, /algorithms, /inclines, /geojson?Place=..., and POST /route) that the frontend is able to call.
+
+- node.py
+backend/app/schemas
+This file is a Pydantic schema used to define the shape of the node data that the API returns. Defining: `Node`, a single OpenStreetMap node, and `NodesResponce`, a responce containing a count and a list of `Node S`.
+
+- route.py
+backend/app/schemas
+This file contains Pydantic schemas needed for the routing API. Defining and validating the responce bodies used by `/route`, `/inclines` and `/compare` endpoint.
+
+- elevation.py
+backend/app/services
+This file is a one-off script setup used to add an elevation to each node within the saved Exeter map, providing data for the incline settings.
+
+- map.py
+backend/app/services
+This file contains the backends map service. Loading the map and preparing the graph that each route service requests.
+
+- osm.py
+backend/app/services
+This file provides the OSM (Open Street Map) service, loading the map and converting it to `GeoJSON` for the `/api/geojson` endpoint.
+
+- main.py
+backend/app
+This is an implementation of fastAPI. This file allows the backend to communicate with the frontend, receiving map coordinates and returning the path found from start to destination.
+
 
 ## Test Cases and Results
 
