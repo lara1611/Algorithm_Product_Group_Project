@@ -70,7 +70,7 @@ export function ExpandBox({
             {open && (
                 <div
                     id={contentId}
-                    className="border-t border-border px-5 pt-4 pb-5"
+                    className="animate-expand-in border-t border-border px-5 pt-4 pb-5"
                 >
                     {children}
                 </div>

@@ -170,7 +170,7 @@ export function MapSettings({
                                         e.target.value as AlgorithmName,
                                     )
                                 }
-                                className="w-full cursor-pointer appearance-none rounded-lg border border-border bg-surface-muted px-3 py-2.5 pr-9 text-sm text-foreground shadow-sm transition-colors hover:border-accent/60 focus:border-accent focus:ring-2 focus:ring-accent/30 focus:outline-none"
+                                className="w-full cursor-pointer appearance-none rounded-lg border border-border bg-surface-muted px-3 py-2.5 pr-9 text-sm text-foreground shadow-sm transition-[background-color,border-color,box-shadow] duration-200 ease-in-out hover:border-accent/60 focus:border-accent focus:ring-2 focus:ring-accent/30 focus:outline-none"
                             >
                                 {ALGORITHMS.map((option) => (
                                     <option
@@ -209,7 +209,7 @@ export function MapSettings({
                                         e.target.value as InclineLevel,
                                     )
                                 }
-                                className="w-full cursor-pointer appearance-none rounded-lg border border-border bg-surface-muted px-3 py-2.5 pr-9 text-sm text-foreground shadow-sm transition-colors hover:border-accent/60 focus:border-accent focus:ring-2 focus:ring-accent/30 focus:outline-none"
+                                className="w-full cursor-pointer appearance-none rounded-lg border border-border bg-surface-muted px-3 py-2.5 pr-9 text-sm text-foreground shadow-sm transition-[background-color,border-color,box-shadow] duration-200 ease-in-out hover:border-accent/60 focus:border-accent focus:ring-2 focus:ring-accent/30 focus:outline-none"
                             >
                                 {INCLINES.map((option) => (
                                     <option
