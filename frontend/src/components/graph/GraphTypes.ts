@@ -37,9 +37,6 @@ export type RouteResponse = {
 
 // Matches ALGORITHMS keys in backend/app/algorithms/registry.py.
 export type AlgorithmName =
-    | "astar"
-    | "dijkstra"
-    | "bidirectional_astar"
-    | "weighted_astar";
+    "astar" | "dijkstra" | "bidirectional_astar" | "weighted_astar";
 
 export type InclineLevel = "none" | "low" | "medium" | "high";

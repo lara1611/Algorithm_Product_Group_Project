@@ -56,7 +56,9 @@ class Graph:
     ):
         self.graph: Adjacency = graph if graph is not None else {}
         self.coords: dict[Node, Coord] = coords if coords is not None else {}
-        self.elevations: dict[Node, float] = (elevations if elevations is not None else {})
+        self.elevations: dict[Node, float] = (
+            elevations if elevations is not None else {}
+        )
 
         # Reverse graph for backward searches, built the first time it's needed.
         # Change the graph through add_edge so this is kept up to date

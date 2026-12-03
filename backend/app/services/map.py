@@ -98,13 +98,13 @@ class MapIndex:
 
     # Every directed edge (both directions) that crosses or lies inside any of the areas
     def blocked_edges(self, areas: Sequence[Any]) -> set[Edge]:
-         blocked: set[Edge] = set()
-         for area in areas:
-             for i in self._edge_tree.query(area, predicate="intersects"):
-                 u, v = self._edges[int(i)]
-                 blocked.add((u, v))
-                 blocked.add((v, u))
-         return blocked
+        blocked: set[Edge] = set()
+        for area in areas:
+            for i in self._edge_tree.query(area, predicate="intersects"):
+                u, v = self._edges[int(i)]
+                blocked.add((u, v))
+                blocked.add((v, u))
+        return blocked
 
     # Is this node inside (or on the edge of) any of the areas?
     def in_areas(self, node: Node, areas: Sequence[Any]) -> bool:
@@ -113,12 +113,15 @@ class MapIndex:
         return any(area.intersects(point) for area in areas)
 
     # The graph a route request should search: incline weights, minus avoided areas
-    def routing_graph(self, incline: Incline, areas: Sequence[Any] = ()) -> tuple[Graph, int]:
+    def routing_graph(
+        self, incline: Incline, areas: Sequence[Any] = ()
+    ) -> tuple[Graph, int]:
         graph = self.graph_for(incline)
         if not areas:
             return graph, 0
         blocked = self.blocked_edges(areas)
         return graph.without_edges(blocked), len(blocked) // 2
+
 
 # Turn the polygons drawn on the frontend ([lat, lng] points) into shapely shapes.
 # A self-crossing polygon (e.g. a "bow tie" drawn by mistake) is repaired rather than rejected.
@@ -132,6 +135,7 @@ def make_areas(polygons: Sequence[Sequence[LatLng]]) -> list[Any]:
             areas.append(area)
     return areas
 
+
 def load_osmnx_graph(path: Path) -> Any:
     # Imported here so the rest of the app (and its tests) don't need osmnx loaded
     import osmnx as ox
@@ -141,6 +145,7 @@ def load_osmnx_graph(path: Path) -> Any:
     G = ox.graph_from_place(EXETER_PLACE, network_type="walk")
     ox.save_graphml(G, path)
     return G
+
 
 def load_graph(path: Path) -> Graph:
     graph = Graph.from_osmnx(load_osmnx_graph(path))

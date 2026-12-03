@@ -5,7 +5,14 @@
 
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render, screen, fireEvent, waitFor } from "@testing-library/react";
+import {
+    act,
+    cleanup,
+    render,
+    screen,
+    fireEvent,
+    waitFor,
+} from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 
 import { MapPage } from "./MapPage";
@@ -329,9 +336,7 @@ describe("MapPage", () => {
             renderMapPage();
 
             // Open Settings and choose an incline weight
-            fireEvent.click(
-                screen.getByRole("button", { name: /settings/i }),
-            );
+            fireEvent.click(screen.getByRole("button", { name: /settings/i }));
             fireEvent.change(screen.getByLabelText(/incline effect/i), {
                 target: { value: "high" },
             });
