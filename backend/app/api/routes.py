@@ -7,7 +7,12 @@ from fastapi.responses import JSONResponse
 from app.algorithms.graph import Node
 from app.algorithms.incline import Incline, route_elevation_change, route_length
 from app.algorithms.registry import ALGORITHMS
-from app.schemas.route import InclineOptionsResponse, RouteRequest, RouteResponse, RouteStats
+from app.schemas.route import (
+    InclineOptionsResponse,
+    RouteRequest,
+    RouteResponse,
+    RouteStats,
+)
 from app.services.map import MAX_SNAP_DISTANCE_M, MapIndex, make_areas
 from app.services.osm import EXETER_PLACE, get_geojson
 
@@ -23,6 +28,7 @@ async def health_check() -> dict[str, str]:
 def list_algorithms() -> list[str]:
     # Names the frontend can send as "algorithm"
     return list(ALGORITHMS)
+
 
 @router.get("/inclines")
 def list_inclines(request: Request) -> InclineOptionsResponse:

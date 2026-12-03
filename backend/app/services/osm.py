@@ -27,7 +27,6 @@ def _get_graph_from_place(place: str = EXETER_PLACE) -> nx.MultiDiGraph:
     return G
 
 
-
 def _save_graph(G: nx.MultiDiGraph, fp: str = DEFAULT_GRAPH_FP) -> None:
     """
     Saves the graph to a local file.

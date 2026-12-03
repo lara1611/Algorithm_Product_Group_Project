@@ -1,5 +1,6 @@
-from pydantic import BaseModel, Field
 from typing import Annotated
+
+from pydantic import BaseModel, Field
 
 from app.algorithms.incline import Incline
 
@@ -10,6 +11,7 @@ type LatLng = tuple[float, float]
 # The first point doesn't need repeating at the end.
 type AvoidArea = Annotated[list[LatLng], Field(min_length=3)]
 
+
 class RouteOptions(BaseModel):
     """
     Settings that change which route counts as best.
@@ -19,6 +21,7 @@ class RouteOptions(BaseModel):
     incline: Incline = Incline.NONE
     # Polygons the route must not enter or cross
     avoid_areas: list[AvoidArea] = []
+
 
 class RouteRequest(RouteOptions):
     """
@@ -37,7 +40,9 @@ class RouteStats(BaseModel):
 
     visited: int
     runtime_ms: float
-    blocked_edges: int = 0  # How many path segments were removed by the avoided areas
+    blocked_edges: int = (
+        0  # How many path segments were removed by the avoided areas
+    )
 
 
 class RouteResponse(BaseModel):
@@ -65,6 +70,7 @@ class RouteResponse(BaseModel):
     nodes: dict[str, LatLng]
     # [node, parent, direction] in the order nodes were visited
     events: list[tuple[str, str | None, int]]
+
 
 class InclineOptionsResponse(BaseModel):
     """

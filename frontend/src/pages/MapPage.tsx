@@ -20,7 +20,7 @@ import { GraphOverlay } from "../components/graph/GraphOverlay";
 import type {
     AlgorithmName,
     RouteResponse,
-    InclineLevel
+    InclineLevel,
 } from "../components/graph/GraphTypes";
 
 type MapPosition = {
@@ -213,13 +213,13 @@ export function MapPage() {
     ];
 
     const incline: { value: InclineLevel; label: string }[] = [
-    { value: "none", label: "No Incline Included" },
-    { value: "low", label: "Low Effect of Incline" },
-    { value: "medium", label: "Medium Effect of Incline" },
-    { value: "high", label: "High Effect of Incline" },
-];
+        { value: "none", label: "No Incline Included" },
+        { value: "low", label: "Low Effect of Incline" },
+        { value: "medium", label: "Medium Effect of Incline" },
+        { value: "high", label: "High Effect of Incline" },
+    ];
 
-const [inc, setInc] = useState<InclineLevel>("none");
+    const [inc, setInc] = useState<InclineLevel>("none");
     const [blockArea, setBlockArea] = useState(false);
 
     const [algo, setAlgo] = useState<AlgorithmName>("astar");
@@ -297,7 +297,9 @@ const [inc, setInc] = useState<InclineLevel>("none");
                     <select
                         id="start"
                         value={algo}
-                        onChange={(e) => setAlgo(e.target.value as AlgorithmName)}
+                        onChange={(e) =>
+                            setAlgo(e.target.value as AlgorithmName)
+                        }
                         className="w-64 rounded-lg border-2 border-white/20 bg-white/5 px-4 py-2 cursor-pointer
                     hover:border-green-400 focus:outline-none focus:border-green-400"
                     >
@@ -399,10 +401,7 @@ const [inc, setInc] = useState<InclineLevel>("none");
                         {/* Active selection marker (if exists) */}
                         {startPosition && (
                             <CircleMarker
-                                center={[
-                                    startPosition.lat,
-                                    startPosition.lng,
-                                ]}
+                                center={[startPosition.lat, startPosition.lng]}
                                 radius={8}
                                 pathOptions={{
                                     color: "#ffffff",
