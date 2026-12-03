@@ -17,6 +17,7 @@ import type {
     RouteResponse,
 } from "../components/graph/GraphTypes";
 import { Button } from "../components/ui/Button";
+import { ErrorPopup } from "../components/ui/ErrorPopup";
 import { useBlockedAreas } from "../hooks/useBlockedAreas";
 import { useSearchAnimation } from "../hooks/useSearchAnimation";
 import { findRoute } from "../services/api";
@@ -117,7 +118,12 @@ export function MapPage() {
             });
 
             setRouteData(data);
-            animation.play();
+            if (!data.found) {
+                // Surface the miss as a dismissible popup rather than a status.
+                setErrorMessage("No route found between those points.");
+            } else {
+                animation.play();
+            }
         } catch (err) {
             setRouteData(null);
             setErrorMessage(
@@ -130,6 +136,12 @@ export function MapPage() {
 
     return (
         <div className="space-y-5">
+            {/* Dismissible error surfaced when a route or the backend misbehaves */}
+            <ErrorPopup
+                message={errorMessage}
+                onClose={() => setErrorMessage(null)}
+            />
+
             {/* Header section */}
             <section>
                 <p className="text-sm font-medium text-accent">
@@ -192,15 +204,11 @@ export function MapPage() {
                         <p className="text-sm font-semibold">
                             {isLoading
                                 ? "Calculating route..."
-                                : errorMessage
-                                  ? errorMessage
-                                  : routeData &&
-                                      routeData.found &&
-                                      routeData.distance_m !== null
-                                    ? `Distance: ${routeData.distance_m.toFixed(1)} m · Visited ${routeData.stats.visited} nodes (${routeData.stats.runtime_ms.toFixed(2)} ms)`
-                                    : routeData && !routeData.found
-                                      ? "No route found between those points"
-                                      : "Selected locations"}
+                                : routeData &&
+                                    routeData.found &&
+                                    routeData.distance_m !== null
+                                  ? `Distance: ${routeData.distance_m.toFixed(1)} m · Visited ${routeData.stats.visited} nodes (${routeData.stats.runtime_ms.toFixed(2)} ms)`
+                                  : "Selected locations"}
                         </p>
 
                         <p className="mt-1 font-mono text-sm text-muted">

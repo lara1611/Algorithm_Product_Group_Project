@@ -374,6 +374,55 @@ describe("MapPage", () => {
                 await screen.findByText(/Distance: 120\.5 m/),
             ).toBeInTheDocument();
         });
+
+        // No route found is surfaced through the error popup
+        it("shows a popup when no route is found", async () => {
+            vi.spyOn(globalThis, "fetch").mockResolvedValue({
+                ok: true,
+                json: async () => ({
+                    algorithm: "astar",
+                    found: false,
+                    nodes: {},
+                    events: [],
+                    route: [],
+                    distance_m: null,
+                    stats: { visited: 0, runtime_ms: 0 },
+                }),
+            } as Response);
+
+            renderMapPage();
+
+            clickMap(50.73568, -3.53432);
+            clickMap(50.73612, -3.53199);
+            fireEvent.click(
+                screen.getByRole("button", { name: /calculate route/i }),
+            );
+
+            expect(
+                await screen.findByText(/No route found between those points/),
+            ).toBeInTheDocument();
+            expect(screen.getByRole("alert")).toBeInTheDocument();
+        });
+
+        // Backend or network failures surface through the error popup
+        it("shows a popup when the route request fails", async () => {
+            vi.spyOn(globalThis, "fetch").mockRejectedValue(
+                new Error("Route service unavailable"),
+            );
+
+            renderMapPage();
+
+            clickMap(50.73568, -3.53432);
+            clickMap(50.73612, -3.53199);
+            fireEvent.click(
+                screen.getByRole("button", { name: /calculate route/i }),
+            );
+
+            expect(
+                await screen.findByText("Route service unavailable"),
+            ).toBeInTheDocument();
+            expect(screen.getByRole("alert")).toBeInTheDocument();
+        });
     });
 
     describe("blocked areas", () => {
