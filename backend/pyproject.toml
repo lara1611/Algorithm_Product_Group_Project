@@ -13,6 +13,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "build>=1.2.2",
     "mypy>=2.4.1",
     "networkx>=3.7",
     "pytest>=9.2.0",
