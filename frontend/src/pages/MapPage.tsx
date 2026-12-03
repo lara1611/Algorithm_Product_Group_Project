@@ -137,18 +137,19 @@ export function MapPage() {
                 </p>
 
                 <h2 className="mt-2 text-3xl font-bold tracking-tight">Map</h2>
-                <br />
 
-                <MapSettings
-                    algorithm={algorithm}
-                    onAlgorithmChange={setAlgorithm}
-                    incline={incline}
-                    onInclineChange={setIncline}
-                    blockArea={blockedAreas.drawing}
-                    onBlockAreaChange={blockedAreas.setDrawingMode}
-                />
+                <div className="mt-5">
+                    <MapSettings
+                        algorithm={algorithm}
+                        onAlgorithmChange={setAlgorithm}
+                        incline={incline}
+                        onInclineChange={setIncline}
+                        blockArea={blockedAreas.drawing}
+                        onBlockAreaChange={blockedAreas.setDrawingMode}
+                    />
+                </div>
 
-                <p className="mt-2 text-muted">
+                <p className="mt-3 text-sm text-muted">
                     {blockedAreas.drawing
                         ? "Click the map to add points, then click the first point (or Finish area) to close the polygon."
                         : "Click once for Start, then click again for Destination"}

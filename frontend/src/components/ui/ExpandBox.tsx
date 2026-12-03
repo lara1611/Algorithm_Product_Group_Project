@@ -4,14 +4,16 @@
  */
 
 import { ChevronDown, type LucideIcon } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 
 import { Button } from "./Button";
 
 type ExpandBoxProps = {
     title: string;
     children: ReactNode;
-    /** Icon shown before the title. Defaults to a chevron. */
+    /** Optional line of secondary text, e.g. the current settings summary. */
+    subtitle?: ReactNode;
+    /** Optional leading icon shown before the title. */
     icon?: LucideIcon;
     /** Extra classes applied to the outer container. */
     className?: string;
@@ -27,28 +29,52 @@ type ExpandBoxProps = {
 export function ExpandBox({
     title,
     children,
-    icon: Icon = ChevronDown,
+    subtitle,
+    icon: Icon,
     className = "",
 }: ExpandBoxProps) {
     const [open, setOpen] = useState(false);
+    const contentId = useId();
 
     return (
         <div
-            className={`rounded-xl border border-white/20 bg-white/5 ${className}`.trim()}
+            className={`overflow-hidden rounded-xl border border-border bg-surface shadow-sm ${className}`.trim()}
         >
             <Button
                 variant="ghost"
-                onClick={() => setOpen(!open)}
+                onClick={() => setOpen((prev) => !prev)}
                 aria-expanded={open}
-                className="h-auto! w-full justify-between px-6 py-5 text-left text-2xl! font-bold!"
+                aria-controls={contentId}
+                className="h-auto! w-full justify-between gap-4 rounded-none! px-5 py-4 text-left text-lg! font-bold! sm:text-xl!"
             >
-                <Icon
-                    className={`size-6! transition-transform duration-300 ${open ? "rotate-180" : ""}`}
+                <span className="flex min-w-0 items-center gap-3">
+                    {Icon && <Icon className="size-5! shrink-0 text-accent" />}
+
+                    <span className="flex min-w-0 flex-col">
+                        <span className="truncate">{title}</span>
+                        {subtitle && (
+                            <span className="truncate text-xs font-medium text-muted">
+                                {subtitle}
+                            </span>
+                        )}
+                    </span>
+                </span>
+
+                <ChevronDown
+                    className={`size-5! shrink-0 text-muted transition-transform duration-300 ${
+                        open ? "rotate-180" : ""
+                    }`}
                 />
-                {title}
             </Button>
 
-            {open && <div className="px-6 pb-5">{children}</div>}
+            {open && (
+                <div
+                    id={contentId}
+                    className="border-t border-border px-5 pt-4 pb-5"
+                >
+                    {children}
+                </div>
+            )}
         </div>
     );
 }
