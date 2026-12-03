@@ -1,9 +1,9 @@
 /**
  * MapPage.tsx
- * @author Thomas Noakes, Lucas Cunningham
+ * @author Thomas Noakes, Lucas Cunningham, Alexander Thomson
  */
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
     CircleMarker,
     MapContainer,
@@ -17,7 +17,11 @@ import { Cog } from "lucide-react";
 import "leaflet/dist/leaflet.css";
 
 import { GraphOverlay } from "../components/graph/GraphOverlay";
-import { MOCK_ROUTE_RESPONSE } from "../components/graph/MockGraph";
+import type {
+    AlgorithmName,
+    RouteResponse,
+    InclineLevel
+} from "../components/graph/GraphTypes";
 
 type MapPosition = {
     lat: number;
@@ -95,103 +99,181 @@ function ExpandBox({
     );
 }
 
+const STEPS_PER_SECOND = 150;
+
 export function MapPage() {
     // Use effects to store and edit the current position
-    const [selectedPosition, setSelectedPosition] =
-        useState<MapPosition | null>(null);
+    const [startPosition, setStartPosition] = useState<MapPosition | null>(
+        null,
+    );
+    const [endPosition, setEndPosition] = useState<MapPosition | null>(null);
 
     // Animation state starts at 0 so the overlay stays hidden until played.
-    const [visibleStepCount, setVisibleStepCount] = useState(0);
+    const [routeData, setRouteData] = useState<RouteResponse | null>(null);
+    const [isLoading, setIsLoading] = useState(false);
+    const [errorMessage, setErrorMessage] = useState<string | null>(null);
+    const [progress, setProgress] = useState(0);
+    const [routeProgress, setRouteProgress] = useState(0);
     const [isPlaying, setIsPlaying] = useState(false);
-    const [speedMs, setSpeedMs] = useState(400);
+    const lastFrameTimeRef = useRef<number | null>(null);
 
-    const events = MOCK_ROUTE_RESPONSE.events;
+    const events = routeData?.events ?? [];
     const totalSteps = events.length;
-    const isFinished = visibleStepCount >= totalSteps;
-    const routeProgress = isFinished && MOCK_ROUTE_RESPONSE.found ? 1 : 0;
+    const routeFound = routeData?.found ?? false;
 
-    // Advances the explored edge animation on an interval while playing.
+    function handleMapClick(pos: MapPosition) {
+        if (!startPosition || (startPosition && endPosition)) {
+            setStartPosition(pos);
+            setEndPosition(null);
+            setRouteData(null);
+            setErrorMessage(null);
+            setIsPlaying(false);
+            setProgress(0);
+            setRouteProgress(0);
+        } else {
+            setEndPosition(pos);
+        }
+    }
+
+    // Advances the explored edge animation at 60fps while playing.
     useEffect(() => {
         if (!isPlaying) {
+            lastFrameTimeRef.current = null;
             return;
         }
 
-        const timerId = window.setInterval(() => {
-            setVisibleStepCount((prev) => {
-                const next = prev + 1;
-                if (next >= totalSteps) {
+        let frameId = 0;
+
+        const tick = (now: number) => {
+            if (lastFrameTimeRef.current === null) {
+                lastFrameTimeRef.current = now;
+            }
+            const dtSeconds = (now - lastFrameTimeRef.current) / 1000;
+            lastFrameTimeRef.current = now;
+
+            setProgress((prev) => {
+                if (prev < totalSteps) {
+                    return Math.min(
+                        prev + dtSeconds * STEPS_PER_SECOND,
+                        totalSteps,
+                    );
+                }
+                return prev;
+            });
+
+            frameId = window.requestAnimationFrame(tick);
+        };
+
+        frameId = window.requestAnimationFrame(tick);
+        return () => window.cancelAnimationFrame(frameId);
+    }, [isPlaying, totalSteps]);
+
+    // Sweeps the final yellow route smoothly once exploration finishes.
+    useEffect(() => {
+        if (!isPlaying || progress < totalSteps) {
+            return;
+        }
+        if (!routeFound) {
+            const stopId = window.requestAnimationFrame(() => {
+                setIsPlaying(false);
+            });
+            return () => window.cancelAnimationFrame(stopId);
+        }
+
+        let frameId = 0;
+        let prevTime: number | null = null;
+
+        const sweepRoute = (now: number) => {
+            if (prevTime === null) {
+                prevTime = now;
+            }
+            const dt = (now - prevTime) / 1000;
+            prevTime = now;
+
+            setRouteProgress((prev) => {
+                const next = Math.min(prev + dt / 0.6, 1);
+                if (next >= 1) {
                     setIsPlaying(false);
-                    return totalSteps;
                 }
                 return next;
             });
-        }, speedMs);
 
-        return () => window.clearInterval(timerId);
-    }, [isPlaying, totalSteps, speedMs]);
+            frameId = window.requestAnimationFrame(sweepRoute);
+        };
 
-    // Starts or replays the search animation from the beginning if already finished.
-    function handlePlay() {
-        if (visibleStepCount >= totalSteps) {
-            setVisibleStepCount(0);
-        }
-        setIsPlaying(true);
-    }
-
-    // Pauses automatic step playback.
-    function handlePause() {
-        setIsPlaying(false);
-    }
-
-    // Advances the search by a single explored node/edge.
-    function handleStep() {
-        setIsPlaying(false);
-        setVisibleStepCount((prev) => Math.min(prev + 1, totalSteps));
-    }
-
-    // Clears all explored edges and resets the animation to step 0.
-    function handleReset() {
-        setIsPlaying(false);
-        setVisibleStepCount(0);
-    }
+        frameId = window.requestAnimationFrame(sweepRoute);
+        return () => window.cancelAnimationFrame(frameId);
+    }, [isPlaying, progress, totalSteps, routeFound]);
 
     const algos = [
-        { value: "a-star", label: "A* Algorithm" },
-        { value: "djikstra", label: "Djikstra's Algorithm" },
-        { value: "bi-directional", label: "Bidirectional A*" },
-        { value: "weighted", label: "Weighted A*" },
+        { value: "astar", label: "A* Algorithm" },
+        { value: "dijkstra", label: "Djikstra's Algorithm" },
+        { value: "bidirectional_astar", label: "Bidirectional A*" },
+        { value: "weighted_astar", label: "Weighted A*" },
     ];
 
-    const incline = [
-        { value: "none", label: "No Incline Included" },
-        { value: "low", label: "Low Effect of Incline" },
-        { value: "medium", label: "Medium Effect of Incline" },
-        { value: "high", label: "High Effect of Incline" },
-    ];
+    const incline: { value: InclineLevel; label: string }[] = [
+    { value: "none", label: "No Incline Included" },
+    { value: "low", label: "Low Effect of Incline" },
+    { value: "medium", label: "Medium Effect of Incline" },
+    { value: "high", label: "High Effect of Incline" },
+];
 
-    const [inc, setInc] = useState("");
+const [inc, setInc] = useState<InclineLevel>("none");
     const [blockArea, setBlockArea] = useState(false);
 
-    const [algo, setAlgo] = useState("");
+    const [algo, setAlgo] = useState<AlgorithmName>("astar");
     async function handleSubmit() {
-        if (algo !== "") {
-            //submit choice to backend
-            console.log("Submitted Algorithm: " + algo);
-            console.log("Submitted Incline: " + inc);
-            console.log("Submitted Block Area: " + blockArea);
-        } else {
-            console.log("No choice");
+        if (!startPosition || !endPosition) {
+            setErrorMessage(
+                "Click two points on the map (Start and Destination) first.",
+            );
+            return;
         }
 
-        /** 
-        const res = await fetch("http://localhost:8000/route", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ algo }),          // sends {"start": "kings-cross"}
-    });
-    const data = await res.json();
-    setResult(data.message);
-    */
+        //submit choice to backend
+        console.log("Submitted Algorithm: " + algo);
+        console.log("Submitted Incline: " + inc);
+        console.log("Submitted Block Area: " + blockArea);
+
+        setIsLoading(true);
+        setErrorMessage(null);
+        setIsPlaying(false);
+        setProgress(0);
+        setRouteProgress(0);
+
+        try {
+            const res = await fetch("http://localhost:8000/api/route", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    start: [startPosition.lat, startPosition.lng],
+                    end: [endPosition.lat, endPosition.lng],
+                    algorithm: algo,
+                    incline: inc,
+                }),
+            });
+
+            if (!res.ok) {
+                const errData = (await res.json().catch(() => null)) as {
+                    detail?: string;
+                } | null;
+                throw new Error(
+                    errData?.detail ?? `Request failed (${res.status})`,
+                );
+            }
+
+            const data = (await res.json()) as RouteResponse;
+            setRouteData(data);
+            setIsPlaying(true);
+        } catch (err) {
+            setRouteData(null);
+            setErrorMessage(
+                err instanceof Error ? err.message : "Failed to fetch route",
+            );
+        } finally {
+            setIsLoading(false);
+        }
     }
 
     return (
@@ -215,7 +297,7 @@ export function MapPage() {
                     <select
                         id="start"
                         value={algo}
-                        onChange={(e) => setAlgo(e.target.value)}
+                        onChange={(e) => setAlgo(e.target.value as AlgorithmName)}
                         className="w-64 rounded-lg border-2 border-white/20 bg-white/5 px-4 py-2 cursor-pointer
                     hover:border-green-400 focus:outline-none focus:border-green-400"
                     >
@@ -234,9 +316,10 @@ export function MapPage() {
                     <br></br>
 
                     <select /**incline button */
-                        id="start"
+                        id="incline-select"
+                        aria-label="Incline Effect"
                         value={inc}
-                        onChange={(e) => setInc(e.target.value)}
+                        onChange={(e) => setInc(e.target.value as InclineLevel)}
                         className="w-64 rounded-lg border-2 border-white/20 bg-white/5 px-4 py-2 cursor-pointer
                     hover:border-green-400 focus:outline-none focus:border-green-400"
                     >
@@ -271,7 +354,9 @@ export function MapPage() {
                     </label>
                 </ExpandBox>
 
-                <p className="mt-2 text-muted">Click to select a location</p>
+                <p className="mt-2 text-muted">
+                    Click once for Start, then click again for Destination
+                </p>
             </section>
 
             {/* Map section */}
@@ -287,6 +372,7 @@ export function MapPage() {
                         zoom={13}
                         minZoom={2}
                         scrollWheelZoom
+                        preferCanvas
                         className="h-full w-full"
                     >
                         {/* Fetches and displays map tiles */}
@@ -297,23 +383,25 @@ export function MapPage() {
                             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                         />
 
-                        <GraphOverlay
-                            nodes={MOCK_ROUTE_RESPONSE.nodes}
-                            events={events}
-                            progress={visibleStepCount}
-                            route={MOCK_ROUTE_RESPONSE.route}
-                            routeProgress={routeProgress}
-                        />
+                        {routeData && (
+                            <GraphOverlay
+                                nodes={routeData.nodes}
+                                events={events}
+                                progress={progress}
+                                route={routeData.route}
+                                routeProgress={routeProgress}
+                            />
+                        )}
 
                         {/* Handles clicking the map */}
-                        <MapClickHandler onSelect={setSelectedPosition} />
+                        <MapClickHandler onSelect={handleMapClick} />
 
                         {/* Active selection marker (if exists) */}
-                        {selectedPosition && (
+                        {startPosition && (
                             <CircleMarker
                                 center={[
-                                    selectedPosition.lat,
-                                    selectedPosition.lng,
+                                    startPosition.lat,
+                                    startPosition.lng,
                                 ]}
                                 radius={8}
                                 pathOptions={{
@@ -324,70 +412,19 @@ export function MapPage() {
                                 }}
                             />
                         )}
-                    </MapContainer>
-                </div>
-
-                {/* A* Search Animation Controls */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3">
-                    <div className="flex items-center gap-2">
-                        {isPlaying ? (
-                            <button
-                                type="button"
-                                onClick={handlePause}
-                                className="rounded-md bg-amber-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-amber-600"
-                            >
-                                Pause
-                            </button>
-                        ) : (
-                            <button
-                                type="button"
-                                onClick={handlePlay}
-                                className="rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700"
-                            >
-                                Play
-                            </button>
+                        {endPosition && (
+                            <CircleMarker
+                                center={[endPosition.lat, endPosition.lng]}
+                                radius={8}
+                                pathOptions={{
+                                    color: "#ffffff",
+                                    weight: 2,
+                                    fillColor: "#dc2626",
+                                    fillOpacity: 1,
+                                }}
+                            />
                         )}
-
-                        <button
-                            type="button"
-                            onClick={handleStep}
-                            disabled={isFinished}
-                            className="rounded-md border border-border px-3 py-1.5 text-sm font-medium hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                            Step
-                        </button>
-
-                        <button
-                            type="button"
-                            onClick={handleReset}
-                            disabled={visibleStepCount === 0 && !isPlaying}
-                            className="rounded-md border border-border px-3 py-1.5 text-sm font-medium hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                            Reset
-                        </button>
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                        <label className="flex items-center gap-1.5 text-xs font-medium text-muted">
-                            Speed
-                            <select
-                                aria-label="Animation speed"
-                                value={speedMs}
-                                onChange={(event) =>
-                                    setSpeedMs(Number(event.target.value))
-                                }
-                                className="rounded-md border border-border bg-surface px-2 py-1 text-xs"
-                            >
-                                <option value={800}>0.5x</option>
-                                <option value={400}>1x</option>
-                                <option value={150}>2.5x</option>
-                            </select>
-                        </label>
-
-                        <span className="font-mono text-xs text-muted">
-                            Step {visibleStepCount} / {totalSteps}
-                        </span>
-                    </div>
+                    </MapContainer>
                 </div>
 
                 <div
@@ -397,27 +434,45 @@ export function MapPage() {
                     {/* Display the currently-selected location */}
                     <div>
                         <p className="text-sm font-semibold">
-                            Selected location
+                            {isLoading
+                                ? "Calculating route..."
+                                : errorMessage
+                                  ? errorMessage
+                                  : routeData &&
+                                      routeData.found &&
+                                      routeData.distance_m !== null
+                                    ? `Distance: ${routeData.distance_m.toFixed(1)} m · Visited ${routeData.stats.visited} nodes (${routeData.stats.runtime_ms.toFixed(2)} ms)`
+                                    : routeData && !routeData.found
+                                      ? "No route found between those points"
+                                      : "Selected locations"}
                         </p>
 
-                        {selectedPosition ? (
-                            <p className="mt-1 font-mono text-sm text-muted">
-                                {selectedPosition.lat.toFixed(5)},{" "}
-                                {selectedPosition.lng.toFixed(5)}
-                            </p>
-                        ) : (
-                            <p className="mt-1 text-sm text-muted">
-                                Click the map to choose a location.
-                            </p>
-                        )}
+                        <p className="mt-1 font-mono text-sm text-muted">
+                            Start:{" "}
+                            {startPosition
+                                ? `${startPosition.lat.toFixed(5)}, ${startPosition.lng.toFixed(5)}`
+                                : "Click map"}{" "}
+                            | Destination:{" "}
+                            {endPosition
+                                ? `${endPosition.lat.toFixed(5)}, ${endPosition.lng.toFixed(5)}`
+                                : "Click map"}
+                        </p>
                     </div>
 
                     {/* Clear selection button */}
-                    {selectedPosition && (
+                    {(startPosition || endPosition) && (
                         <Button
                             type="button"
                             variant="secondary"
-                            onClick={() => setSelectedPosition(null)}
+                            onClick={() => {
+                                setStartPosition(null);
+                                setEndPosition(null);
+                                setRouteData(null);
+                                setErrorMessage(null);
+                                setIsPlaying(false);
+                                setProgress(0);
+                                setRouteProgress(0);
+                            }}
                         >
                             Clear Selection
                         </Button>
@@ -425,8 +480,9 @@ export function MapPage() {
 
                     <Button
                         variant="primary"
-                        onClick={
-                            handleSubmit
+                        disabled={isLoading}
+                        onClick={() =>
+                            void handleSubmit()
                         } /*onclick send choice to backend */
                     >
                         Calculate route

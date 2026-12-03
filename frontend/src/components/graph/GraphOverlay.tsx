@@ -19,12 +19,6 @@ type GraphOverlayProps = {
     routeProgress: number;
 };
 
-// Converts backend [lng, lat] pairs to Leaflet's [lat, lng] order.
-// Change to `return [first, second]` if your backend sends [lat, lng] instead.
-function toLeafletCoord([first, second]: LatLngTuple): LatLngTuple {
-    return [second, first];
-}
-
 // Linearly interpolates between two [lat, lng] points for smooth edge growth.
 function interpolateCoord(
     from: LatLngTuple,
@@ -54,25 +48,23 @@ export function GraphOverlay({
 
     const visibleEvents = events.slice(0, totalVisible);
 
-    // Build smoothly growing final route coordinates based on routeProgress (0 -> 1)
-    const fullRouteCoords = route.map(toLeafletCoord);
+    // Build smoothly growing final route coordinates based on routeProgress (0 to 1)
     const visibleRouteCoords: LatLngTuple[] = [];
-
-    if (routeProgress > 0 && fullRouteCoords.length > 1) {
-        const totalSegments = fullRouteCoords.length - 1;
+    if (routeProgress > 0 && route.length > 1) {
+        const totalSegments = route.length - 1;
         const scaled = routeProgress * totalSegments;
         const fullSegments = Math.floor(scaled);
         const segFraction = scaled - fullSegments;
 
         for (let i = 0; i <= Math.min(fullSegments, totalSegments); i++) {
-            const coord = fullRouteCoords[i];
+            const coord = route[i];
             if (coord) {
                 visibleRouteCoords.push(coord);
             }
         }
 
-        const segStart = fullRouteCoords[fullSegments];
-        const segEnd = fullRouteCoords[fullSegments + 1];
+        const segStart = route[fullSegments];
+        const segEnd = route[fullSegments + 1];
         if (segStart && segEnd && segFraction > 0) {
             visibleRouteCoords.push(
                 interpolateCoord(segStart, segEnd, segFraction),
@@ -81,10 +73,7 @@ export function GraphOverlay({
     }
 
     const activeEvent = visibleEvents[visibleEvents.length - 1];
-    const activeRawCoord = activeEvent ? nodes[activeEvent[0]] : undefined;
-    const activeCoord = activeRawCoord
-        ? toLeafletCoord(activeRawCoord)
-        : undefined;
+    const activeCoord = activeEvent ? nodes[activeEvent[0]] : undefined;
 
     return (
         <>
@@ -95,14 +84,12 @@ export function GraphOverlay({
                     return null;
                 }
 
-                const rawFrom = nodes[parentId];
-                const rawTo = nodes[nodeId];
-                if (!rawFrom || !rawTo) {
+                const fromCoord = nodes[parentId];
+                const toCoord = nodes[nodeId];
+                if (!fromCoord || !toCoord) {
                     return null;
                 }
 
-                const fromCoord = toLeafletCoord(rawFrom);
-                const toCoord = toLeafletCoord(rawTo);
                 const isLeadingEdge =
                     index === completedCount && partialFraction > 0;
                 const endCoord = isLeadingEdge
